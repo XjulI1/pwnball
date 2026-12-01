@@ -1,0 +1,65 @@
+schema: spec-driven
+
+context: |
+  Langue : rédiger TOUS les artefacts (proposal, design, specs, tasks) en français.
+  Exception : conserver en anglais les marqueurs structurels parsés par l'outillage OpenSpec —
+  en-têtes de delta (## ADDED/MODIFIED/REMOVED/RENAMED Requirements), préfixes
+  "### Requirement:" / "#### Scenario:", mots-clés **WHEN**/**THEN**/**AND** et SHALL/SHALL NOT,
+  ainsi que le format des cases à cocher "- [ ] X.Y".
+
+  Produit : Pwnball, flipper original en web app, projet perso non publié, dans l'esprit des
+  flippers sur PC des années 90 : une seule table vue en 3D en plongée depuis le joueur, avec un
+  panneau latéral de score, de rang et de mission. Thème hacker, dans la lignée de Monopwnly et
+  Rootkit 3D : le joueur pirate un réseau en touchant des champignons pare-feu, en abattant des
+  cibles « ports », en logeant la bille dans une backdoor et en enchaînant des intrusions pour
+  monter de rang jusqu'à Root. Table, éléments, noms, missions, rangs, valeurs, sons et visuels sont
+  originaux : ne reprendre ni la table, ni les noms, ni les missions, ni les rangs, ni les sons, ni
+  la musique, ni la marque d'un flipper existant. Mécaniques classiques du genre (batteurs,
+  lanceur à ressort, champignons, lance-billes, cibles tombantes et fixes, couloirs du haut,
+  orbite avec spinner, trou éjecteur, kickback, multiplicateur de bonus, sauvegarde de bille,
+  tilt), sans mécanique inédite. Contenu de la table (géométrie, valeurs, règles) décrit dans
+  docs/jeu.md.
+
+  Partie solo, une seule table, 3 billes par partie, missions enchaînées et rangs, meilleurs
+  scores conservés dans le navigateur. Interface en français en dur, pas d'i18n.
+
+  Physique : moteur 2D dans le plan de la table, en millimètres et en secondes, aux dimensions
+  d'un vrai flipper (table de 520 × 1 060 mm inclinée à 6,5°, bille de 27 mm). Pas de temps fixe
+  de 60 ticks par seconde découpé en sous-pas, collisions bille/capsules, batteurs en rotation.
+
+  Rendu : vraie 3D avec Three.js via TresJS, comme Rootkit 3D : table inclinée sous une caméra
+  fixe en plongée, éclairage, bille chromée, ombres, néons. 60 images par seconde visées sur un
+  téléphone récent ; le rendu interpole entre deux ticks du moteur.
+
+  Écrans cibles : ordinateur joué au clavier, avec la table et le panneau latéral côte à côte, et
+  téléphone en portrait joué au doigt (moitiés gauche et droite de l'écran pour les batteurs,
+  bouton de lanceur). La table est plus haute que large et se met à l'échelle de l'écran. La
+  tablette et le paysage sur téléphone restent jouables sans adaptation dédiée et ne doivent jamais
+  contraindre la conception de l'interface.
+
+  Stack : Vite + Vue 3 SPA (`<script setup lang="ts">`, Composition API), TypeScript strict,
+  Three.js + TresJS pour la scène 3D, Web Audio pour les sons synthétisés, Tailwind CSS +
+  composants maison pour le panneau et les écrans, Vitest. Gestionnaire de paquets : pnpm ; ne
+  jamais lancer d'install, l'utilisateur les fait lui-même.
+
+  Architecture : moteur de jeu pur et sérialisable (aucune dépendance à Vue, à Three.js ni au
+  DOM), à pas de temps fixe, déterministe (générateur à graine stocké dans l'état, aucune lecture
+  de l'horloge), testé en TDD ; la scène 3D, le son et l'interface consomment son état et ses
+  événements sans dupliquer de règle.
+
+  Conventions de code : identifiants et code en anglais ; aucun commentaire dans le code
+  (seule exception : JSDoc sur l'API exportée) ; `type` plutôt qu'`interface` ; pas d'`any`.
+
+rules:
+  proposal:
+    - Rédiger en français (sauf marqueurs structurels OpenSpec)
+    - Inclure une section « Hors périmètre » listant ce qui est reporté à un change ultérieur
+  design:
+    - Rédiger en français (sauf marqueurs structurels OpenSpec)
+  specs:
+    - Rédiger le contenu en français ; garder les en-têtes de delta, "Requirement:"/"Scenario:", WHEN/THEN et SHALL en anglais
+    - Les scénarios doivent être directement traduisibles en tests Vitest
+  tasks:
+    - Rédiger les descriptions de tâches en français ; conserver le format "- [ ] X.Y"
+    - Ordonner en TDD pour la logique de jeu, le test précède l'implémentation
+    - Toute tâche nécessitant un `pnpm install` / `pnpm add` le signale explicitement pour que l'utilisateur le lance

@@ -1,0 +1,85 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Consigne du moment
+
+Le panneau SHALL afficher une consigne selon l'état de la partie : quand la bille attend sur le
+lanceur, « Maintiens Espace pour lancer » si le joueur utilise le clavier et « Maintiens Lancer »
+s'il joue au doigt ; « TILT » pendant un tilt ; « Bouclier actif » tant que le bouclier protège la
+bille ; « Bille perdue » pendant la pause de fin de bille ; rien sinon pendant que la bille roule.
+
+#### Scenario: Bille sur le lanceur au clavier
+
+- **WHEN** la bille attend sur le lanceur et que la dernière commande venait du clavier
+- **THEN** la consigne est « Maintiens Espace pour lancer »
+
+#### Scenario: Bille sur le lanceur au doigt
+
+- **WHEN** la bille attend sur le lanceur et que la dernière commande venait du doigt
+- **THEN** la consigne est « Maintiens Lancer »
+
+#### Scenario: Bouclier et tilt
+
+- **WHEN** la bille roule avec le bouclier actif, puis la table passe en tilt
+- **THEN** la consigne est « Bouclier actif », puis « TILT »
+
+### Requirement: Fil des messages
+
+Les événements marquants du moteur SHALL produire un message court, accompagné des points qu'ils
+ont rapportés : port fermé, scan de ports terminé, patch appliqué, couloir du haut, tours de proxy
+(spinner), tunnel traversé, backdoor ouverte, bille perdue, bille prête, fin de partie, intrusion
+réussie, nouveau rang, nouveau réseau, multiplicateur, tir d'adresse, bille rendue par le bouclier,
+rollback déclenché ou rallumé, bille supplémentaire allumée ou gagnée, bille rejouée,
+avertissement, tilt et décompte du bonus. Les pare-feu, les lance-pierres, les chocs et les
+couloirs du bas SHALL ne pas produire de message. Le panneau SHALL montrer les 4 derniers messages,
+le plus récent en premier.
+
+#### Scenario: Port fermé
+
+- **WHEN** le port 80 tombe en rapportant 5 000 points
+- **THEN** le message le plus récent est « Port 80 fermé » avec « +5 000 »
+
+#### Scenario: Banc complet
+
+- **WHEN** le port 443 tombe et complète le banc
+- **THEN** les deux messages les plus récents sont « Scan de ports terminé » (+25 000) puis
+  « Port 443 fermé » (+5 000)
+
+#### Scenario: Pare-feu silencieux
+
+- **WHEN** la bille touche FW-1
+- **THEN** le score augmente mais aucun message n'est ajouté
+
+#### Scenario: Quatre messages au plus
+
+- **WHEN** six messages ont été produits
+- **THEN** le panneau montre les quatre derniers, le plus récent en premier
+
+#### Scenario: Intrusion réussie
+
+- **WHEN** Reconnaissance est réussie dans le premier réseau
+- **THEN** le fil montre « Intrusion réussie : Reconnaissance » avec « +25 000 » et « Rang :
+  Bidouilleur »
+
+#### Scenario: Décompte du bonus
+
+- **WHEN** la bille est perdue avec un bonus de 12 500 et un multiplicateur ×3
+- **THEN** le fil montre « Bonus 12 500 × 3 » avec « +37 500 »
+
+### Requirement: Emplacements réservés
+
+Le panneau SHALL montrer le rang du joueur et l'intrusion en cours avec sa progression (précédée du
+numéro de réseau à partir du deuxième), réserver des emplacements au record et au bouton du son,
+cachés tant que leur change n'a rien à y montrer, et SHALL toujours montrer un bouton de pause.
+
+#### Scenario: Panneau d'une partie neuve
+
+- **WHEN** une partie neuve commence
+- **THEN** le panneau montre le score, la bille, le rang « Script kiddie », l'intrusion
+  « Reconnaissance · 0 / 3 », la consigne et le bouton de pause, sans record ni bouton du son
+
+#### Scenario: Deuxième réseau
+
+- **WHEN** l'intrusion Tunnel est en cours à 1 sur 2 dans le réseau 2
+- **THEN** l'intrusion affichée est « Réseau 2 · Tunnel · 1 / 2 »
