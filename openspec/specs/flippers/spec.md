@@ -54,7 +54,8 @@ sorte qu'un batteur qui monte propulse la bille.
 
 - **WHEN** la bille est en berceau sur le batteur gauche levé, qu'on relâche le bouton pendant
   20, 25 ou 30 ticks (le temps qu'elle descende le batteur) puis qu'on l'enfonce à nouveau
-- **THEN** dans chaque cas la bille atteint `y < 400` dans les 2 s
+- **THEN** dans chaque cas la bille atteint la moitié haute de la table (`y < 500`) dans les 2 s,
+  banc de serveurs compris
 
 ### Requirement: Berceau
 

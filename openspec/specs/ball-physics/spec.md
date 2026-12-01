@@ -30,10 +30,12 @@ La vitesse de la bille SHALL être bornée à 6 000 mm/s ; une vitesse plus gran
 
 ### Requirement: Rebond sur une capsule
 
-Quand la bille touche une capsule en s'en approchant, sa vitesse normale SHALL être renvoyée,
-multipliée par le coefficient de restitution du matériau, et sa vitesse tangentielle SHALL perdre
-au plus 0,1 fois l'impulsion normale. La bille SHALL être ramenée au contact de la capsule, sans la
-pénétrer.
+Quand la bille touche une capsule en s'en approchant à au moins 30 mm/s, sa vitesse normale SHALL
+être renvoyée, multipliée par le coefficient de restitution du matériau, et sa vitesse
+tangentielle SHALL perdre au plus 0,1 fois l'impulsion normale. Une bille qui ne fait que reposer
+contre une capsule (approche sous 30 mm/s) SHALL rouler le long d'elle sans frottement, de sorte
+qu'elle ne puisse pas rester en équilibre sur un sommet arrondi. La bille SHALL être ramenée au
+contact de la capsule, sans la pénétrer.
 
 #### Scenario: Rebond sur un rail
 
@@ -52,6 +54,12 @@ pénétrer.
   joueur
 - **THEN** sa vitesse vers le joueur à la fin du tick du rebond est comprise entre 855 et
   1 020 mm/s, et inférieure d'au moins 100 mm/s à celle d'une bille qui ne touche rien
+
+#### Scenario: Bille posée sur un guide
+
+- **WHEN** la bille est lâchée immobile en (274,56 ; 87,51), presque au sommet du guide des couloirs
+  du haut en `x = 275`
+- **THEN** elle s'est éloignée de plus de 30 mm de ce point au bout de 2 s
 
 ### Requirement: Aucune traversée
 

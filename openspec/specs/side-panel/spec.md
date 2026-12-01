@@ -67,13 +67,13 @@ bille ; « Bille perdue » pendant la pause de fin de bille ; rien sinon pendant
 ### Requirement: Fil des messages
 
 Les événements marquants du moteur SHALL produire un message court, accompagné des points qu'ils
-ont rapportés : port fermé, scan de ports terminé, patch appliqué, couloir du haut, tours de proxy
-(spinner), tunnel traversé, backdoor ouverte, bille perdue, bille prête, fin de partie, intrusion
-réussie, nouveau rang, nouveau réseau, multiplicateur, tir d'adresse, bille rendue par le bouclier,
-rollback déclenché ou rallumé, bille supplémentaire allumée ou gagnée, bille rejouée,
-avertissement, tilt et décompte du bonus. Les pare-feu, les lance-pierres, les chocs et les
-couloirs du bas SHALL ne pas produire de message. Le panneau SHALL montrer les 4 derniers messages,
-le plus récent en premier.
+ont rapportés : port fermé, scan de ports terminé, patch appliqué, serveur piraté, couloir du haut,
+tours de proxy (spinner), tunnel traversé, backdoor ouverte, bille perdue, bille prête, fin de partie, étape
+réussie, intrusion réussie, nouveau rang, nouveau réseau, multiplicateur, tir d'adresse, bille
+rendue par le bouclier, rollback déclenché ou rallumé, bille supplémentaire allumée ou gagnée,
+bille rejouée, avertissement, tilt et décompte du bonus. Les pare-feu, les lance-pierres, les chocs
+et les couloirs du bas SHALL ne pas produire de message. Le panneau SHALL montrer les 4 derniers
+messages, le plus récent en premier.
 
 #### Scenario: Port fermé
 
@@ -88,8 +88,18 @@ le plus récent en premier.
 
 #### Scenario: Pare-feu silencieux
 
-- **WHEN** la bille touche FW-1
+- **WHEN** la bille touche FW-1 hors de l'étape en cours
 - **THEN** le score augmente mais aucun message n'est ajouté
+
+#### Scenario: Étape réussie
+
+- **WHEN** la bille traverse le couloir W pendant la première étape de Reconnaissance
+- **THEN** le fil montre « Couloir W » puis « Étape 1 / 5 » avec « +5 000 »
+
+#### Scenario: Serveur touché
+
+- **WHEN** la bille touche le serveur DNS en rapportant 3 000 points
+- **THEN** le message le plus récent est « Serveur DNS piraté » avec « +3 000 »
 
 #### Scenario: Quatre messages au plus
 
@@ -109,17 +119,37 @@ le plus récent en premier.
 
 ### Requirement: Emplacements réservés
 
-Le panneau SHALL montrer le rang du joueur et l'intrusion en cours avec sa progression (précédée du
-numéro de réseau à partir du deuxième), le record à battre, le bouton du son, qui indique « Son » ou
-« Muet », et un bouton de pause.
+Le panneau SHALL montrer le rang du joueur et l'intrusion en cours avec son étape et la cible à
+viser (précédée du numéro de réseau à partir du deuxième), sous la mission dans le panneau latéral
+une barre d'un segment par étape de l'intrusion en cours (réussie, en cours ou restante), le record
+à battre, le bouton du son, qui indique « Son » ou « Muet », et un bouton de pause.
 
 #### Scenario: Panneau d'une partie neuve
 
 - **WHEN** une partie neuve commence avec le son actif et un meilleur score enregistré de 200 000
 - **THEN** le panneau montre le score, la bille, le record 200 000, le rang « Script kiddie »,
-  l'intrusion « Reconnaissance · 0 / 3 », la consigne, le bouton « Son » et le bouton de pause
+  l'intrusion « Reconnaissance · 0 / 5 · Couloir W », une barre de 5 segments dont le premier est
+  en cours, la consigne, le bouton « Son » et le bouton de pause
 
 #### Scenario: Deuxième réseau
 
-- **WHEN** l'intrusion Tunnel est en cours à 1 sur 2 dans le réseau 2
-- **THEN** l'intrusion affichée est « Réseau 2 · Tunnel · 1 / 2 »
+- **WHEN** l'intrusion Tunnel est en cours à l'étape 1 sur 7 dans le réseau 2
+- **THEN** l'intrusion affichée est « Réseau 2 · Tunnel · 1 / 7 · Tunnel » et la barre a 7
+  segments : 1 réussi, 1 en cours et 5 restants
+
+### Requirement: Bandeau de hauteur constante
+
+Le bandeau au-dessus de la table SHALL garder la même hauteur pendant toute la partie : une ligne
+pour le score, la bille et le record, une pour la consigne et une pour le dernier message, réservée
+même quand aucun message n'est encore arrivé. La ligne du score SHALL ne jamais se replier : le
+record est raccourci en premier.
+
+#### Scenario: Premier message
+
+- **WHEN** une partie commence au téléphone en portrait, puis que le premier message arrive
+- **THEN** le bandeau a la même hauteur avant et après le message
+
+#### Scenario: Long score
+
+- **WHEN** le score passe de 0 à 47 300 avec un record affiché
+- **THEN** la ligne du score reste sur une ligne et la hauteur du bandeau ne change pas
