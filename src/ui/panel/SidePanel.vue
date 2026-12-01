@@ -140,18 +140,21 @@ const steps = computed(() =>
     data-placement="top"
   >
     <div class="min-w-0 flex-1">
-      <p class="flex items-baseline gap-3">
+      <p
+        class="flex items-baseline gap-3 overflow-hidden whitespace-nowrap"
+        data-test="score-row"
+      >
         <span
-          class="lcd text-2xl font-bold"
+          class="lcd shrink-0 text-2xl font-bold"
           data-test="score"
         >{{ formatScore(panel.score) }}</span>
         <span
-          class="font-mono text-xs text-muted"
+          class="shrink-0 font-mono text-xs text-muted"
           data-test="ball"
         >{{ ball }}</span>
         <span
           v-if="record !== null"
-          class="truncate font-mono text-xs text-muted"
+          class="min-w-0 truncate font-mono text-xs text-muted"
           data-test="record"
         >Record {{ formatScore(record) }}</span>
       </p>
@@ -161,7 +164,12 @@ const steps = computed(() =>
       >
         {{ panel.hint }}
       </p>
-      <MessageFeed :messages="latest" />
+      <div
+        class="h-5 overflow-hidden"
+        data-test="latest-message"
+      >
+        <MessageFeed :messages="latest" />
+      </div>
     </div>
     <button
       v-if="soundOn !== null"

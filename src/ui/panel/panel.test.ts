@@ -62,6 +62,17 @@ describe('SidePanel', () => {
     expect(none.find('[data-test="mission-progress"]').exists()).toBe(false)
   })
 
+  it('keeps the band above the table at one line each for the score, the hint and the latest message', () => {
+    const start = mount(SidePanel, { props: { panel: { ...panel, messages: [], hint: '' }, placement: 'top', record: 420000 } })
+    const slot = start.get('[data-test="latest-message"]')
+    expect(slot.classes()).toEqual(expect.arrayContaining(['h-5', 'overflow-hidden']))
+    expect(slot.findAll('[data-test="message"]')).toHaveLength(0)
+    const row = start.get('[data-test="score-row"]')
+    expect(row.classes()).toEqual(expect.arrayContaining(['whitespace-nowrap', 'overflow-hidden']))
+    for (const fixed of ['score', 'ball']) expect(start.get(`[data-test="${fixed}"]`).classes()).toContain('shrink-0')
+    expect(start.get('[data-test="record"]').classes()).toEqual(expect.arrayContaining(['min-w-0', 'truncate']))
+  })
+
   it('keeps the record in the band above the table', () => {
     const wrapper = mount(SidePanel, { props: { panel, placement: 'top', record: 420000 } })
     expect(wrapper.get('[data-test="record"]').text()).toBe('Record 420\u00a0000')
