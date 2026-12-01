@@ -52,6 +52,9 @@ compte à rebours, pause automatique, abandon. Reste à essayer en main :
 - pause automatique en changeant d'application ou en verrouillant l'écran ;
 - marges des encoches (zones sûres) en portrait et en paysage ;
 - largeur du panneau en paysage sur un petit téléphone ;
+- cadrage en portrait (`zoom-portrait-table`) : caméra plus plongeante (jusqu'à 66°) et bande
+  réservée aux boutons en bas ; vérifier que la vue reste agréable et que les boutons ne couvrent
+  rien d'utile ;
 - confort du bouton « Secouer » en bas à gauche, à côté du pouce qui tient le batteur gauche.
 
 ## À écouter sur un vrai appareil (`add-sound`)

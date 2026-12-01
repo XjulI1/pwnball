@@ -6,7 +6,7 @@ import { DIMENSIONS } from './dimensions'
 /** Vertical field of view, in degrees. */
 export const CAMERA_FOV = 34
 
-/** Angle between the camera axis and the playfield. */
+/** Angle between the camera axis and the playfield, for a container at least as wide as high. */
 export const CAMERA_PITCH = degToRad(50)
 
 export const CAMERA_NEAR = 0.05
@@ -15,13 +15,15 @@ export const CAMERA_FAR = 12
 /** Where the camera stands and what it looks at, in scene metres. */
 export type CameraPose = { position: Point3; target: Point3 }
 
+const PORTRAIT_PITCH = degToRad(66)
+const PORTRAIT_FROM = 1
+const PORTRAIT_FULL = 0.46
+const PORTRAIT_RESERVE = 0.11
 const SCREEN_LIMIT = 0.98
 const SEARCH_STEPS = 48
-const CENTERING_STEPS = 4
+const CENTERING_STEPS = 6
 
-const AXIS = localToWorld({ x: 0, y: -Math.sin(CAMERA_PITCH), z: -Math.cos(CAMERA_PITCH) })
-const UP = perpendicularUp(AXIS)
-const CENTER = localToWorld(tableToLocal(TABLE.width / 2, TABLE.length / 2, DIMENSIONS.cabinetHeight / 2))
+type Frame = { aspect: number; axis: Point3; up: Point3; center: Point3; bottom: number; points: Point3[] }
 
 function perpendicularUp(axis: Point3): Point3 {
   const along = axis.y
@@ -30,24 +32,51 @@ function perpendicularUp(axis: Point3): Point3 {
   return { x: up.x / size, y: up.y / size, z: up.z / size }
 }
 
-/** The eight corners of the cabinet box, in scene metres. */
-export function cabinetCorners(): Point3[] {
-  const margin = DIMENSIONS.cabinetMargin
-  const xs = [-margin, TABLE.width + margin]
-  const ys = [-margin, TABLE.length + margin]
-  const hs = [0, DIMENSIONS.cabinetHeight]
+function portraitShare(aspect: number): number {
+  return Math.min(1, Math.max(0, (PORTRAIT_FROM - aspect) / (PORTRAIT_FROM - PORTRAIT_FULL)))
+}
+
+/** Pitch of the camera for a container of the given width / height: 50°, rising to 66° on tall containers. */
+export function cameraPitch(aspect: number): number {
+  return CAMERA_PITCH + (PORTRAIT_PITCH - CAMERA_PITCH) * portraitShare(aspect)
+}
+
+/** Share of the container height kept free at the bottom for the touch buttons, in portrait only. */
+export function touchReserve(aspect: number): number {
+  return PORTRAIT_RESERVE * portraitShare(aspect)
+}
+
+/** The corners of the playfield and of the top of its rails, in scene metres: what the camera frames. */
+export function framedPoints(): Point3[] {
+  const xs = [0, TABLE.width]
+  const ys = [0, TABLE.length]
+  const hs = [0, DIMENSIONS.railHeight]
   return xs.flatMap((x) => ys.flatMap((y) => hs.map((h) => localToWorld(tableToLocal(x, y, h)))))
 }
 
-const CORNERS = cabinetCorners()
+const FRAMED = framedPoints()
 
-function poseAt(distance: number, shift: number): CameraPose {
-  const position = {
-    x: CENTER.x - AXIS.x * distance + UP.x * shift,
-    y: CENTER.y - AXIS.y * distance + UP.y * shift,
-    z: CENTER.z - AXIS.z * distance + UP.z * shift,
+function frameFor(aspect: number): Frame {
+  const pitch = cameraPitch(aspect)
+  const axis = localToWorld({ x: 0, y: -Math.sin(pitch), z: -Math.cos(pitch) })
+  return {
+    aspect,
+    axis,
+    up: perpendicularUp(axis),
+    center: localToWorld(tableToLocal(TABLE.width / 2, TABLE.length / 2, DIMENSIONS.railHeight / 2)),
+    bottom: -SCREEN_LIMIT + 2 * touchReserve(aspect),
+    points: FRAMED,
   }
-  return { position, target: { x: position.x + AXIS.x, y: position.y + AXIS.y, z: position.z + AXIS.z } }
+}
+
+function poseAt(frame: Frame, distance: number, shift: number): CameraPose {
+  const { axis, up, center } = frame
+  const position = {
+    x: center.x - axis.x * distance + up.x * shift,
+    y: center.y - axis.y * distance + up.y * shift,
+    z: center.z - axis.z * distance + up.z * shift,
+  }
+  return { position, target: { x: position.x + axis.x, y: position.y + axis.y, z: position.z + axis.z } }
 }
 
 function cameraFor(pose: CameraPose, aspect: number): PerspectiveCamera {
@@ -73,32 +102,38 @@ export function projectToScreen(pose: CameraPose, aspect: number, point: Point3)
   return { x: projected.x, y: projected.y }
 }
 
-function extents(pose: CameraPose, aspect: number): { minY: number; maxY: number; reach: number } {
-  const camera = cameraFor(pose, aspect)
-  const projected = CORNERS.map((corner) => new Vector3(corner.x, corner.y, corner.z).project(camera))
+function extents(frame: Frame, pose: CameraPose): { minY: number; maxY: number; reachX: number } {
+  const camera = cameraFor(pose, frame.aspect)
+  const projected = frame.points.map((point) => new Vector3(point.x, point.y, point.z).project(camera))
   const ys = projected.map((point) => point.y)
-  const reach = Math.max(...projected.map((point) => Math.max(Math.abs(point.x), Math.abs(point.y))))
-  return { minY: Math.min(...ys), maxY: Math.max(...ys), reach }
+  return { minY: Math.min(...ys), maxY: Math.max(...ys), reachX: Math.max(...projected.map((point) => Math.abs(point.x))) }
 }
 
-function centeredPose(distance: number, aspect: number): CameraPose {
-  let shift = 0
+function centeredPose(frame: Frame, distance: number): CameraPose {
+  const middle = (SCREEN_LIMIT + frame.bottom) / 2
   const halfHeight = Math.tan(degToRad(CAMERA_FOV / 2)) * distance
+  let shift = 0
   for (let step = 0; step < CENTERING_STEPS; step += 1) {
-    const { minY, maxY } = extents(poseAt(distance, shift), aspect)
-    shift += ((minY + maxY) / 2) * halfHeight
+    const { minY, maxY } = extents(frame, poseAt(frame, distance, shift))
+    shift += ((minY + maxY) / 2 - middle) * halfHeight
   }
-  return poseAt(distance, shift)
+  return poseAt(frame, distance, shift)
 }
 
-/** Fixed camera pose that fits the whole cabinet in a container of the given width / height. */
+function fits(frame: Frame, pose: CameraPose): boolean {
+  const { minY, maxY, reachX } = extents(frame, pose)
+  return reachX <= SCREEN_LIMIT && maxY <= SCREEN_LIMIT && minY >= frame.bottom
+}
+
+/** Fixed camera pose that fits the playfield and its rails in a container of the given width / height. */
 export function cameraPose(aspect: number): CameraPose {
+  const frame = frameFor(aspect)
   let near = 0.2
   let far = 20
   for (let step = 0; step < SEARCH_STEPS; step += 1) {
     const middle = (near + far) / 2
-    if (extents(centeredPose(middle, aspect), aspect).reach <= SCREEN_LIMIT) far = middle
+    if (fits(frame, centeredPose(frame, middle))) far = middle
     else near = middle
   }
-  return centeredPose(far, aspect)
+  return centeredPose(frame, far)
 }
