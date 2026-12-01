@@ -1,11 +1,11 @@
 import { TABLE, type Table, type Vec } from '../../engine'
-import type { LampId } from '../lampIds'
+import { PROGRESS_LAMPS, type LampId } from '../lampIds'
 
 /** A silkscreen inscription and the table point it designates. */
 export type ArtLabel = { text: string; at: Vec; size: number; vertical: boolean; anchor: Vec | null }
 
-/** A lamp insert lying on the playfield: a disc, an arrow pointing to `direction` (degrees) or a ring. */
-export type ArtInsert = { lamp: LampId; at: Vec; shape: 'disc' | 'dot' | 'arrow' | 'ring'; direction: number }
+/** A lamp insert lying on the playfield: a disc, an arrow pointing to `direction` (degrees), a ring or a bar segment. */
+export type ArtInsert = { lamp: LampId; at: Vec; shape: 'disc' | 'dot' | 'arrow' | 'ring' | 'segment'; direction: number }
 
 export type ArtLayout = { logo: Vec; labels: ArtLabel[]; inserts: ArtInsert[] }
 
@@ -20,9 +20,16 @@ const MULTIPLIER_ROW = { y: 850, spacing: 20 }
 const EXTRA_BALL_OFFSET = { x: 42, y: -40 }
 const SHIELD_Y = 905
 const MULTIPLIERS = [2, 3, 4, 5] as const
+const PROGRESS_BAR = { y: 575, spacing: 22, labelAbove: 20 }
+const SERVER_ARROW_OFFSET = 20
+const SERVER_LABEL_OFFSET = 40
 
 function middle(a: Vec, b: Vec): Vec {
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+}
+
+function offset(point: Vec, direction: Vec, distance: number): Vec {
+  return { x: point.x + direction.x * distance, y: point.y + direction.y * distance }
 }
 
 function orbitEntrance(table: Table): Vec {
@@ -64,6 +71,17 @@ export function artLayout(table: Table = TABLE): ArtLayout {
   }
 
   for (const collider of table.colliders) {
+    if (collider.kind !== 'server') continue
+    const face = middle(collider.capsule.a, collider.capsule.b)
+    const along = { x: collider.capsule.b.x - collider.capsule.a.x, y: collider.capsule.b.y - collider.capsule.a.y }
+    const size = Math.hypot(along.x, along.y)
+    const front = { x: -along.y / size, y: along.x / size }
+    const direction = (Math.atan2(-front.y, -front.x) * 180) / Math.PI
+    inserts.push({ lamp: `server:${collider.id}`, at: offset(face, front, SERVER_ARROW_OFFSET), shape: 'arrow', direction })
+    labels.push({ text: collider.id, at: offset(face, front, SERVER_LABEL_OFFSET), size: 9, vertical: false, anchor: face })
+  }
+
+  for (const collider of table.colliders) {
     if (collider.kind !== 'bumper') continue
     const center = collider.capsule.a
     labels.push({ text: collider.id, at: { x: center.x, y: center.y + BUMPER_LABEL_BELOW }, size: 9, vertical: false, anchor: center })
@@ -74,7 +92,7 @@ export function artLayout(table: Table = TABLE): ArtLayout {
   inserts.push({ lamp: 'backdoor', at: saucer, shape: 'ring', direction: 0 })
 
   const entrance = orbitEntrance(table)
-  labels.push({ text: 'TUNNEL', at: { x: entrance.x, y: entrance.y - 55 }, size: 10, vertical: true, anchor: entrance })
+  labels.push({ text: 'TUNNEL', at: { x: entrance.x, y: entrance.y + 50 }, size: 10, vertical: true, anchor: entrance })
   inserts.push({ lamp: 'orbit', at: { x: entrance.x + 52, y: entrance.y - 40 }, shape: 'arrow', direction: -110 })
 
   const ball = table.plunger.ballStart
@@ -97,6 +115,13 @@ export function artLayout(table: Table = TABLE): ArtLayout {
     inserts.push({ lamp: insert.lamp, at: insert.at, shape: insert.shape, direction: 0 })
     labels.push({ text: insert.text, at: { x: insert.at.x, y: insert.at.y + RULE_LABEL_BELOW }, size: 7, vertical: false, anchor: insert.at })
   }
+
+  PROGRESS_LAMPS.forEach((lamp, index) => {
+    const x = logoX + (index - (PROGRESS_LAMPS.length - 1) / 2) * PROGRESS_BAR.spacing
+    inserts.push({ lamp, at: { x, y: PROGRESS_BAR.y }, shape: 'segment', direction: 0 })
+  })
+  const bar = { x: logoX, y: PROGRESS_BAR.y }
+  labels.push({ text: 'INTRUSION', at: { x: logoX, y: PROGRESS_BAR.y - PROGRESS_BAR.labelAbove }, size: 9, vertical: false, anchor: bar })
 
   return { logo: { x: logoX, y: LOGO_Y }, labels, inserts }
 }

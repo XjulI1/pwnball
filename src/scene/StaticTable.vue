@@ -7,7 +7,7 @@ import { buildBumpers } from './parts/bumpers'
 import { buildCabinet, buildPlayfield } from './parts/cabinet'
 import { buildBackdoor } from './parts/mechanisms'
 import { buildSlingshots } from './parts/slingshots'
-import { buildInserts, buildPatches } from './parts/targets'
+import { buildInserts, buildPatches, buildServers } from './parts/targets'
 import { buildRails } from './parts/walls'
 
 const props = defineProps<{ materials: SceneMaterials }>()
@@ -22,6 +22,7 @@ root.add(
   ...buildBumpers(materials).map((bumper) => bumper.group),
   ...buildSlingshots(materials).map((slingshot) => slingshot.group),
   ...buildPatches(materials),
+  ...buildServers(materials),
   ...buildInserts(artLayout().inserts, materials).map((insert) => insert.mesh),
 )
 

@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { TABLE, type Table } from '../../engine'
 import { tableToLocal } from '../coordinates'
 import { DIMENSIONS } from '../dimensions'
-import { createMaterials } from '../materials'
+import { createMaterials, setLampGlow } from '../materials'
 import { buildBumpers } from './bumpers'
 import { buildCabinet, buildPlayfield } from './cabinet'
 import { buildFlipper, flipperOutline } from './flipper'
 import { buildBall, buildGates, buildPlunger, buildSpinner } from './mechanisms'
 import { buildSlingshots } from './slingshots'
-import { buildPatches, buildPorts } from './targets'
+import { buildPatches, buildPorts, buildServers } from './targets'
 import { buildRails, capsuleGeometry, railCapsules } from './walls'
 
 const materials = createMaterials()
@@ -108,6 +108,14 @@ describe('targets and mechanisms', () => {
       expect(box.max.y).toBeCloseTo(DIMENSIONS.targetHeight / 1000, 6)
     }
     expect(buildPatches(materials)).toHaveLength(2)
+    const servers = buildServers(materials)
+    expect(servers).toHaveLength(3)
+    for (const [index, server] of servers.entries()) {
+      const face = TABLE.colliders.filter((collider) => collider.kind === 'server')[index]?.capsule
+      const box = boxOf(server)
+      expect(contains(box, face?.a.x ?? 0, face?.a.y ?? 0, 10)).toBe(true)
+      expect(box.max.y).toBeCloseTo(DIMENSIONS.targetHeight / 1000, 6)
+    }
   })
 
   it('builds the playfield, cabinet, ball, spinner, gates and plunger', () => {
@@ -120,5 +128,27 @@ describe('targets and mechanisms', () => {
     expect(contains(boxOf(buildSpinner(materials).group), 23, 420, 24)).toBe(true)
     expect(buildGates(materials).map((gate) => gate.id)).toEqual(['shooterLane', 'orbit'])
     expect(contains(boxOf(buildPlunger(materials)), 503, 1040, 10)).toBe(true)
+  })
+})
+
+describe('lamp materials', () => {
+  it('darkens the base of the progress segments so that a segment out of the intrusion looks off', () => {
+    const brightness = (id: 'progress:1' | 'shield') => {
+      const { r, g, b } = materials.lamps[id].color
+      return r + g + b
+    }
+    expect(brightness('progress:1')).toBeLessThan(brightness('shield') / 3)
+  })
+
+  it('keeps a progress segment at level 0 without glow and nearly transparent, other lamps keeping a faint glow', () => {
+    const own = createMaterials()
+    setLampGlow(own, 'progress:8', 0)
+    setLampGlow(own, 'progress:7', 0.2)
+    setLampGlow(own, 'shield', 0)
+    expect(own.lamps['progress:8'].emissiveIntensity).toBe(0)
+    expect(own.lamps['progress:8'].opacity).toBeLessThan(0.3)
+    expect(own.lamps['progress:7'].opacity).toBeGreaterThan(0.9)
+    expect(own.lamps.shield.emissiveIntensity).toBeGreaterThan(0)
+    expect(own.lamps.shield.opacity).toBeGreaterThan(0.9)
   })
 })

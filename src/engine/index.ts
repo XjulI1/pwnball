@@ -1,7 +1,17 @@
 export { BALLS_PER_GAME, createGame } from './setup'
 export { tick } from './tick'
 export { END_OF_BALL_TICKS } from './lifecycle'
-export { BALL_SAVE_TICKS, INTRUSIONS, RANKS, SKILL_SHOT_TICKS, type Intrusion } from './rules/catalog'
+export {
+  BALL_SAVE_TICKS,
+  INTRUSIONS,
+  MAX_STEPS,
+  missionTarget,
+  RANKS,
+  SKILL_SHOT_TICKS,
+  STEP_REWARD,
+  type Intrusion,
+  type MissionTarget,
+} from './rules/catalog'
 export { isShieldUp } from './rules/chances'
 export { POINTS } from './scoring'
 export {
@@ -36,6 +46,7 @@ export type {
   RulesState,
   ScoreSource,
   SensorId,
+  ServerId,
   TickResult,
   TopLaneId,
   Vec,

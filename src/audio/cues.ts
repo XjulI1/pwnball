@@ -21,6 +21,7 @@ const SIMPLE: Partial<Record<GameEvent['type'], SoundId>> = {
   portBankCompleted: 'portBank',
   portsReset: 'portsReset',
   patchHit: 'patch',
+  serverHit: 'patch',
   orbitCompleted: 'orbit',
   saucerCaptured: 'saucerCapture',
   saucerEjected: 'saucerEject',
@@ -65,6 +66,8 @@ function cueFor(event: GameEvent): SoundCue | null {
       return { sound: 'spinner', step: event.turns }
     case 'multiplierRaised':
       return { sound: 'multiplier', step: event.multiplier }
+    case 'missionStep':
+      return { sound: 'multiplier', step: event.step + 1 }
     case 'bonusCounted':
       return { sound: 'bonusCount', step: event.bonus }
     default:

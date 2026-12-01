@@ -7,7 +7,9 @@ La table est jouable au clavier et au doigt depuis `add-game-ui`. Points à rég
 
 - Vitesse générale : la pente réelle de 6,5° peut paraître lente à l'écran ; essayer 7° à 8°.
 - Force des batteurs (30 rad/s) et restitution (0,55) : vérifier qu'un tir depuis le bout du
-  batteur atteint l'orbite et les couloirs du haut.
+  batteur atteint les couloirs du haut. L'orbite, elle, s'atteint depuis le berceau du batteur droit
+  sur une fenêtre d'environ 170 ms depuis que son entrée est remontée à `y = 460` ; les tirs à la
+  volée, bille qui descend du couloir de retour, restent difficiles (2 sur 22 en simulation).
 - Lanceur : vérifier qu'un lancer à mi-course permet de viser les couloirs P, W et N.
 - Berceau : la bille se cale au-dessus du pivot ; vérifier que le tir après relâchement reste
   naturel.
@@ -18,7 +20,11 @@ La table est jouable au clavier et au doigt depuis `add-game-ui`. Points à rég
 
 - Durée du bouclier (10 s) : peut-être trop généreuse sur la première bille.
 - Décalage des couloirs à chaque battement : vérifier qu'il aide à viser sans agacer.
-- Difficulté des intrusions : 20 pare-feu pour Force brute, 2 orbites pour Tunnel.
+- Difficulté des intrusions en étapes (`add-mission-steps`) : 5 à 8 étapes, 32 par réseau ;
+  vérifier qu'une partie de 3 billes avance assez, que Force brute (FW-1, FW-2, FW-3 avec un
+  serveur et un patch entre deux) ne dépend pas trop du hasard des pare-feu, que la cible qui
+  clignote se repère bien et que la barre d'étapes se lit depuis la position du joueur.
+- Banc de serveurs au centre : vérifier qu'il ne coupe pas trop l'accès aux pare-feu.
 - Secousses : poussée de 150 mm/s et effacement des avertissements en 4 s.
 - Deux secousses données dans le même tick (16 ms) n'en comptent qu'une ; sans effet en jeu réel,
   à garder en tête si on ajoute un geste de secousse au doigt.

@@ -10,13 +10,13 @@ const FW1 = { x: 195, y: 245 }
 
 describe('ball physics on the table', () => {
   it('falls freely for one second', () => {
-    const run = runTicks(gameWith({ ball: { x: 250, y: 450 } }), 60)
+    const run = runTicks(gameWith({ ball: { x: 250, y: 490 } }), 60)
     const { ball } = run.state
     expect(ball.vy).toBeGreaterThanOrEqual(1090)
     expect(ball.vy).toBeLessThanOrEqual(1110)
     expect(ball.vx).toBe(0)
-    expect(ball.y - 450).toBeGreaterThanOrEqual(540)
-    expect(ball.y - 450).toBeLessThanOrEqual(560)
+    expect(ball.y - 490).toBeGreaterThanOrEqual(540)
+    expect(ball.y - 490).toBeLessThanOrEqual(560)
   })
 
   it('caps an excessive speed without turning the ball', () => {
@@ -39,10 +39,15 @@ describe('ball physics on the table', () => {
 
   it('applies friction along the rail', () => {
     const run = runTicks(gameWith({ ball: { x: 25, y: 450 }, velocity: { x: -1000, y: 1000 } }), 1)
-    const free = runTicks(gameWith({ ball: { x: 250, y: 450 }, velocity: { x: 0, y: 1000 } }), 1)
+    const free = runTicks(gameWith({ ball: { x: 350, y: 450 }, velocity: { x: 0, y: 1000 } }), 1)
     expect(run.state.ball.vy).toBeGreaterThanOrEqual(855)
     expect(run.state.ball.vy).toBeLessThanOrEqual(1020)
     expect(free.state.ball.vy - run.state.ball.vy).toBeGreaterThanOrEqual(100)
+  })
+
+  it('rolls a ball resting near the top of a top lane guide off it', () => {
+    const run = runTicks(gameWith({ ball: { x: 274.56, y: 87.51 } }), 120)
+    expect(distance(run.state.ball, { x: 274.56, y: 87.51 })).toBeGreaterThan(30)
   })
 
   it('never crosses the orbit guide at full speed', () => {

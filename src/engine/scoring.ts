@@ -8,6 +8,7 @@ export const POINTS = {
   port: 5000,
   portBank: 25000,
   patch: 3000,
+  server: 3000,
   spinnerTurn: 250,
   orbit: 10000,
   backdoor: 15000,
@@ -29,6 +30,8 @@ function awardFor(event: GameEvent): Award | null {
       return { points: POINTS.portBank, source: 'portBank' }
     case 'patchHit':
       return { points: POINTS.patch, source: `patch:${event.id}` }
+    case 'serverHit':
+      return { points: POINTS.server, source: `server:${event.id}` }
     case 'spinnerSpun':
       return { points: POINTS.spinnerTurn * event.turns, source: 'spinner' }
     case 'orbitCompleted':
@@ -37,6 +40,8 @@ function awardFor(event: GameEvent): Award | null {
       return { points: POINTS.backdoor, source: 'backdoor' }
     case 'laneEntered':
       return laneAward(event.lane)
+    case 'missionStep':
+      return { points: event.reward, source: `step:${event.intrusion + 1}` }
     case 'intrusionCompleted':
       return { points: event.reward, source: `intrusion:${event.intrusion + 1}` }
     case 'skillShotMade':

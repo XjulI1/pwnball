@@ -5,7 +5,8 @@ import { TABLE } from '../table/table'
 import type { GameEvent, GameState } from '../types'
 import { secondsToTicks } from '../units'
 
-const PORTS_RESET_TICKS = secondsToTicks(1)
+/** Delay before a fallen bank stands up again, in ticks. */
+export const PORTS_RESET_TICKS = secondsToTicks(1)
 
 /** Drops the standing ports hit hard enough and bounces the ball off the others. */
 export function resolvePorts(state: GameState, events: GameEvent[]): void {

@@ -22,6 +22,7 @@ describe('cues', () => {
     [{ type: 'portBankCompleted' }, 'portBank'],
     [{ type: 'portsReset' }, 'portsReset'],
     [{ type: 'patchHit', id: 'A' }, 'patch'],
+    [{ type: 'serverHit', id: 'WEB' }, 'patch'],
     [{ type: 'laneEntered', lane: 'W' }, 'topLane'],
     [{ type: 'laneEntered', lane: 'rightOutlane' }, 'outlane'],
     [{ type: 'spinnerSpun', turns: 6 }, 'spinner'],
@@ -31,6 +32,7 @@ describe('cues', () => {
     [{ type: 'ballLost', ballNumber: 1 }, 'ballLost'],
     [{ type: 'ballReady', ballNumber: 2 }, 'ballReady'],
     [{ type: 'gameOver', score: 0 }, 'gameOver'],
+    [{ type: 'missionStep', intrusion: 0, step: 1, steps: 3, reward: 5000 }, 'multiplier'],
     [{ type: 'intrusionCompleted', intrusion: 0, name: 'Reconnaissance', reward: 25000 }, 'intrusion'],
     [{ type: 'rankReached', rank: 1, name: 'Bidouilleur' }, 'rank'],
     [{ type: 'networkStarted', network: 2 }, 'network'],
@@ -102,5 +104,10 @@ describe('impact clicks', () => {
     const second = cuesFor([at(21, { type: 'wallHit', material: 'target', speed: 900 })], first.memory)
     expect(first.cues.length + second.cues.length).toBe(1)
     expect(newCueMemory()).toEqual({ lastHitTick: null })
+  })
+
+  it('plays the multiplier one step higher at each step of an intrusion', () => {
+    const { cues } = cuesFor([at(1, { type: 'missionStep', intrusion: 3, step: 2, steps: 4, reward: 5000 })], newCueMemory())
+    expect(cues).toEqual([{ sound: 'multiplier', step: 3 }])
   })
 })

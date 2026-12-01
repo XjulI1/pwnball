@@ -71,7 +71,7 @@ describe('arch and orbit guide', () => {
     const end = arc[7]?.capsule.b
     expect(end?.x).toBeCloseTo(260 + 214 * Math.cos(degToRad(235)), 9)
     expect(end?.y).toBeCloseTo(260 + 214 * Math.sin(degToRad(235)), 9)
-    expect(guide.some(({ capsule }) => capsule.a.x === 46 && capsule.a.y === 560)).toBe(true)
+    expect(guide.some(({ capsule }) => capsule.a.x === 46 && capsule.a.y === 460)).toBe(true)
   })
 })
 
@@ -95,6 +95,14 @@ describe('named elements', () => {
     ])
     const patches = TABLE.colliders.flatMap((collider) => (collider.kind === 'patch' ? [collider.id] : []))
     expect(patches).toEqual(['A', 'B'])
+    const servers = TABLE.colliders.flatMap((collider) =>
+      collider.kind === 'server' ? [[collider.id, collider.capsule.a, collider.capsule.b, collider.capsule.radius]] : [],
+    )
+    expect(servers).toEqual([
+      ['DB', { x: 205, y: 440 }, { x: 227, y: 450 }, 3],
+      ['WEB', { x: 234, y: 454 }, { x: 256, y: 464 }, 3],
+      ['DNS', { x: 263, y: 467 }, { x: 285, y: 477 }, 3],
+    ])
     const faces = TABLE.colliders.flatMap((collider) =>
       collider.kind === 'slingFace' ? [[collider.side, collider.capsule.a, collider.capsule.b]] : [],
     )

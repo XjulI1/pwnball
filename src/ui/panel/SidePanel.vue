@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { BALLS_PER_GAME } from '../../engine'
 import { formatScore } from '../../game/format'
 import type { PanelPlacement } from '../../game/layout'
+import type { MissionSteps } from '../../game/mission'
 import type { PanelData } from '../../game/session'
 import MessageFeed from './MessageFeed.vue'
 
@@ -12,16 +13,24 @@ const props = withDefaults(
     placement: PanelPlacement
     rank?: string | null
     mission?: string | null
+    missionSteps?: MissionSteps | null
     record?: number | null
     soundOn?: boolean | null
   }>(),
-  { rank: null, mission: null, record: null, soundOn: null },
+  { rank: null, mission: null, missionSteps: null, record: null, soundOn: null },
 )
 
 const emit = defineEmits<{ pause: []; toggleSound: [] }>()
 
 const ball = computed(() => `Bille ${props.panel.ballNumber} / ${BALLS_PER_GAME}`)
 const latest = computed(() => props.panel.messages.slice(0, 1))
+const steps = computed(() =>
+  Array.from({ length: props.missionSteps?.total ?? 0 }, (_, index) => {
+    const done = props.missionSteps?.done ?? 0
+    if (index < done) return 'done'
+    return index === done ? 'current' : 'left'
+  }),
+)
 </script>
 
 <template>
@@ -69,6 +78,30 @@ const latest = computed(() => props.panel.messages.slice(0, 1))
     >
       {{ mission }}
     </p>
+    <div
+      v-if="mission !== null && missionSteps !== null"
+      class="flex gap-1"
+      role="progressbar"
+      aria-label="Étapes de l'intrusion"
+      aria-valuemin="0"
+      :aria-valuemax="missionSteps.total"
+      :aria-valuenow="missionSteps.done"
+      :aria-valuetext="`${missionSteps.done} étapes sur ${missionSteps.total}`"
+      data-test="mission-progress"
+    >
+      <span
+        v-for="(state, index) in steps"
+        :key="index"
+        class="h-2 flex-1 rounded-sm border"
+        :class="{
+          'border-neon bg-neon': state === 'done',
+          'border-neon bg-neon/40 motion-safe:animate-pulse': state === 'current',
+          'border-line bg-void': state === 'left',
+        }"
+        :data-state="state"
+        data-test="mission-step"
+      />
+    </div>
     <p
       class="min-h-5 font-mono text-sm text-cyan"
       data-test="hint"

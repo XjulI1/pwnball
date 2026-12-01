@@ -19,6 +19,7 @@ describe('base points', () => {
     [{ type: 'portDropped', id: '22' }, 5000],
     [{ type: 'portBankCompleted' }, 25000],
     [{ type: 'patchHit', id: 'A' }, 3000],
+    [{ type: 'serverHit', id: 'DNS' }, 3000],
     [{ type: 'spinnerSpun', turns: 6 }, 1500],
     [{ type: 'orbitCompleted' }, 10000],
     [{ type: 'saucerCaptured' }, 15000],

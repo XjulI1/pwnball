@@ -1,7 +1,7 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 import { nextRandom, seedRng, TABLE, type Table, type Vec } from '../../engine'
 import { PALETTE } from '../palette'
-import { artLayout, type ArtLayout } from './layout'
+import { artLayout, type ArtInsert, type ArtLayout } from './layout'
 
 type Context = CanvasRenderingContext2D
 
@@ -103,6 +103,15 @@ function paintLanes(context: Context, table: Table): void {
   }
 }
 
+function insertOutline(context: Context, insert: ArtInsert): void {
+  if (insert.shape === 'segment') {
+    context.beginPath()
+    context.rect(insert.at.x - 8.5, insert.at.y - 7, 17, 14)
+    return
+  }
+  circle(context, insert.at, insert.shape === 'ring' ? 25 : insert.shape === 'dot' ? 9.5 : 14)
+}
+
 function paintOutlines(context: Context, table: Table, layout: ArtLayout): void {
   context.strokeStyle = 'rgba(216, 255, 232, 0.55)'
   context.lineWidth = 1.2
@@ -119,7 +128,7 @@ function paintOutlines(context: Context, table: Table, layout: ArtLayout): void 
   context.stroke()
   for (const insert of layout.inserts) {
     context.fillStyle = 'rgba(0, 0, 0, 0.65)'
-    circle(context, insert.at, insert.shape === 'ring' ? 25 : insert.shape === 'dot' ? 9.5 : 14)
+    insertOutline(context, insert)
     context.fill()
     context.strokeStyle = 'rgba(216, 255, 232, 0.4)'
     context.stroke()

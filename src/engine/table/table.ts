@@ -1,4 +1,4 @@
-import type { BumperId, FlipperSide, GateId, Material, PatchId, PortId, SensorId, Vec } from '../types'
+import type { BumperId, FlipperSide, GateId, Material, PatchId, PortId, SensorId, ServerId, Vec } from '../types'
 import { degToRad, secondsToTicks } from '../units'
 import { normalize, sub } from '../vector'
 import { arcPoints, pointOnCircle, polylineSegments } from './arcs'
@@ -21,6 +21,8 @@ import {
   SAUCER,
   SENSOR_RADIUS,
   SENSORS,
+  SERVER_RADIUS,
+  SERVERS,
   SHOOTER_LANE,
   SLINGSHOTS,
   TABLE_LENGTH,
@@ -51,6 +53,7 @@ export type Collider =
   | { kind: 'bumper'; id: BumperId; capsule: Capsule }
   | { kind: 'slingFace'; side: FlipperSide; capsule: Capsule; normal: Vec }
   | { kind: 'patch'; id: PatchId; capsule: Capsule }
+  | { kind: 'server'; id: ServerId; capsule: Capsule }
 
 export type PortTarget = { id: PortId; capsule: Capsule }
 
@@ -181,6 +184,7 @@ function buildColliders(): Collider[] {
       capsule: capsule(bumper.center, bumper.center, bumper.radius, 'bumper'),
     })),
     ...PATCHES.map((patch): Collider => ({ kind: 'patch', id: patch.id, capsule: capsule(patch.a, patch.b, PATCH_RADIUS, 'target') })),
+    ...SERVERS.map((server): Collider => ({ kind: 'server', id: server.id, capsule: capsule(server.a, server.b, SERVER_RADIUS, 'target') })),
   ]
 }
 

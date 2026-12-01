@@ -37,12 +37,14 @@ Le joueur pirate un réseau. Les champignons sont des **pare-feu**, les cibles t
 | Bille | Ø 27 mm (rayon 13,5 mm) |
 | Vitesse maximale de la bille | 6 000 mm/s |
 | Ralentissement au roulement | 2 % de la vitesse par seconde |
-| Frottement au contact | 0,1 (impulsion tangentielle ≤ 0,1 × impulsion normale) |
+| Frottement au choc | 0,1 (impulsion tangentielle ≤ 0,1 × impulsion normale) |
 
 Chaque obstacle est une **capsule** : un segment (ou un point) épaissi d'un rayon. La bille touche
 une capsule quand la distance de son centre au segment est inférieure à 13,5 mm plus le rayon de la
 capsule. Le rebond conserve la vitesse tangentielle (au frottement près) et renvoie la vitesse
-normale multipliée par le coefficient de restitution du matériau.
+normale multipliée par le coefficient de restitution du matériau. Une bille qui ne fait que reposer
+contre un obstacle (vitesse d'approche inférieure à 30 mm/s) roule le long de lui sans frottement :
+elle ne peut pas rester en équilibre sur le sommet arrondi d'un guide ou d'un poteau.
 
 | Matériau | Restitution |
 | --- | --- |
@@ -81,11 +83,13 @@ roule le long de la porte et retombe sur la table, à gauche de la paroi.
 
 | Élément | Forme | Rayon |
 | --- | --- | --- |
-| Guide de l'orbite | (46, 560) → (46, 260), puis arc de centre (260, 260) et de rayon 214, de 180° à 235°, découpé en 8 segments | 4 |
+| Guide de l'orbite | (46, 460) → (46, 260), puis arc de centre (260, 260) et de rayon 214, de 180° à 235°, découpé en 8 segments | 4 |
 | Porte de l'orbite (sens unique) | (137,3, 84,7) → (112,0, 48,7) | 2 |
 | Spinner | capteur en travers du couloir, de (0, 420) à (46, 420) | — |
 
-Le couloir de l'orbite, entre le mur gauche et son guide, s'ouvre en bas en `y = 560`. La porte
+Le couloir de l'orbite, entre le mur gauche et son guide, s'ouvre en bas en `y = 460`. L'entrée
+est assez haute pour qu'un tir en biais depuis le batteur droit rebondisse sur le mur gauche, sous
+le guide, et remonte dans le couloir. La porte
 laisse passer une bille qui monte l'orbite (sens horaire) : elle file le long de l'arche, passe
 au-dessus des couloirs du haut et redescend par la droite jusqu'à la porte du lanceur. Une bille qui
 fait le tour dans l'autre sens bute sur la porte et retombe vers les couloirs du haut. Passer la
@@ -143,6 +147,19 @@ la normale de contact.
 | Patch B | (6, 640) → (6, 670) | 3 |
 
 Un patch compte un coup quand la bille le touche à au moins 250 mm/s de vitesse normale.
+
+### Serveurs (cibles fixes)
+
+| Serveur | Face | Rayon |
+| --- | --- | --- |
+| DB | (205, 440) → (227, 450) | 3 |
+| WEB | (234, 454) → (256, 464) | 3 |
+| DNS | (263, 467) → (285, 477) | 3 |
+
+Les trois serveurs forment un banc au centre de la table, en diagonale descendante vers la droite
+(environ 25°), face aux deux batteurs. Un serveur compte un coup quand la bille le touche à au
+moins 250 mm/s de vitesse normale. Les 7 à 8 mm entre deux serveurs sont trop étroits pour la bille,
+et une bille qui tombe sur le haut du banc glisse jusqu'à son extrémité basse, côté DNS.
 
 ### Couloirs du bas
 
@@ -203,6 +220,7 @@ centre de la table.
 | Port qui tombe | 5 000 |
 | Banc de ports complet | 25 000 |
 | Patch | 3 000 |
+| Serveur | 3 000 |
 | Tour de spinner | 250 |
 | Orbite | 10 000 |
 | Backdoor | 15 000 |
@@ -234,21 +252,35 @@ Le joueur commence **Script kiddie**. Chaque intrusion réussie le fait monter d
 | Élite | 4e intrusion |
 | Root | 5e intrusion |
 
-Les intrusions s'enchaînent dans cet ordre ; une seule est en cours à la fois et le panneau latéral
-affiche son objectif et sa progression.
+Les intrusions s'enchaînent dans cet ordre ; une seule est en cours à la fois. Chacune est une
+**mission en étapes** : une suite de cibles à atteindre dans l'ordre, une cible par étape. La cible
+de l'étape en cours **clignote** sur la table, le panneau latéral la nomme et une **barre de
+progression**, au milieu du plateau, suit l'avancée de l'intrusion.
 
-| # | Intrusion | Objectif | Récompense |
+| # | Intrusion | Étapes, dans l'ordre | Récompense |
 | --- | --- | --- | --- |
-| 1 | Reconnaissance | passer 3 fois dans les couloirs du haut | 25 000 |
-| 2 | Scan de ports | compléter le banc des ports | 50 000 |
-| 3 | Force brute | 20 touches de pare-feu | 75 000 |
-| 4 | Tunnel | 2 orbites | 100 000 |
-| 5 | Backdoor | loger la bille dans la backdoor | 150 000 |
+| 1 | Reconnaissance | couloir W, FW-3, serveur WEB, port :80, tunnel | 25 000 |
+| 2 | Scan de ports | port :22, serveur DNS, port :80, couloir P, port :443, tunnel | 50 000 |
+| 3 | Force brute | FW-1, serveur DB, FW-2, patch A, FW-3, backdoor | 75 000 |
+| 4 | Tunnel | patch A, tunnel, couloir N, serveur WEB, patch B, tunnel, port :22 | 100 000 |
+| 5 | Backdoor | port :443, serveur DB, patch B, tunnel, couloir W, serveur DNS, FW-2, backdoor | 150 000 |
+
+Les intrusions comptent 5, 6, 6, 7 et 8 étapes, soit 32 étapes par réseau ; deux étapes qui se
+suivent ne visent jamais la même cible.
+
+- Une cible est atteinte quand la bille touche ce pare-feu, fait tomber ce port, touche ce patch ou
+  ce serveur, traverse ce couloir du haut, fait une orbite (le tunnel) ou se loge dans la backdoor.
+  Seule la cible de l'étape en cours fait avancer l'intrusion ; atteindre une autre cible ne fait
+  que rapporter ses points habituels.
+- Chaque étape réussie avant la dernière rapporte **5 000** points, doublés à chaque nouveau réseau
+  comme les récompenses. La dernière étape réussit l'intrusion : récompense, 10 000 de bonus et
+  nouveau rang.
+- Quand l'étape qui devient courante vise un port déjà tombé, le banc des ports se relève 1 s plus
+  tard (sauf si sa remise en place est déjà prévue), pour que la cible redevienne atteignable.
 
 Après la 5e intrusion, le joueur reste Root et un **nouveau réseau** commence : les intrusions
 reprennent à la 1re avec des récompenses doublées à chaque nouveau réseau (récompense × 2 à la
-puissance du numéro de réseau moins 1). La progression de l'intrusion en cours est conservée d'une
-bille à l'autre. Seuls les événements de l'objectif en cours la font progresser.
+puissance du numéro de réseau moins 1). L'étape en cours est conservée d'une bille à l'autre.
 
 ### Multiplicateur de bonus
 
@@ -334,8 +366,10 @@ du plateau est peint à la volée : aucun fichier image.
 | Pare-feu, inserts de patchs et des couloirs du bas | vert néon `#39ff88` |
 | Couloirs du haut, orbite, spinner | cyan `#19e3ff` |
 | Ports | ambre `#ffb000` |
+| Serveurs | violet `#b46bff` |
 | Couloirs de sortie, rollback | magenta `#ff2bd6` |
 | Multiplicateur (×2 à ×5) | cyan `#19e3ff` |
+| Barre de progression de l'intrusion | vert néon `#39ff88` |
 | Bille supplémentaire | ambre `#ffb000` |
 | Bouclier | vert néon `#39ff88` |
 | Backdoor | rouge `#ff4b3e` |
@@ -365,15 +399,32 @@ La tête du lanceur recule de 40 mm × la compression ; la bille posée dessus r
 | Couloirs du haut | P, W, N | sous chaque couloir, en (200, 175), (250, 175), (300, 175) |
 | Ports | `:22`, `:80`, `:443` | devant chaque port, en (417, 470), (417, 510), (417, 550) |
 | Backdoor | BACKDOOR | sous le trou, en (98, 385) |
-| Orbite | TUNNEL | dans le couloir de l'orbite, à la verticale, en (23, 505) |
+| Orbite | TUNNEL | sous l'entrée de l'orbite, à la verticale, en (23, 510) |
 | Patchs | PATCH | entre les deux patchs, en (36, 630) |
+| Serveurs | DB, WEB, DNS | 40 mm devant chaque serveur, dans l'axe de sa face |
 | Rollback | ROLLBACK | dans le couloir de sortie gauche, à la verticale, en (22, 950) |
 | Pare-feu | FW-1, FW-2, FW-3 | 36 mm sous chaque pare-feu |
 | Multiplicateur | ×2, ×3, ×4, ×5 | 18 mm sous leurs inserts en (213, 850), (233, 850), (253, 850), (273, 850) |
 | Bille supplémentaire | EXTRA | 18 mm sous son insert en (140, 300) |
 | Bouclier | BOUCLIER | 18 mm sous son insert en (243, 905) |
+| Barre de progression | INTRUSION | centrée en (243, 555), au-dessus de la barre |
 
 Un insert lumineux est posé sous chaque capteur (disque de 10 mm de rayon) et devant chaque cible
 (flèche) ; s'y ajoutent l'anneau de la backdoor, une flèche devant l'entrée de l'orbite, une flèche
 dans le couloir du lanceur, et les disques du multiplicateur, de la bille supplémentaire et du
 bouclier.
+
+### Mission en cours
+
+- **Cible qui clignote** : l'élément visé par l'étape en cours clignote, 15 ticks allumé puis 15
+  éteint (plus lentement que le tir d'adresse) : le capuchon du pare-feu, le bloc du port, le
+  patch, le serveur, l'insert du couloir du haut, la flèche de l'orbite et la lame du spinner pour
+  le tunnel, l'anneau de la backdoor. La pulsation de la backdoor qui tient la bille, le
+  clignotement du banc complet et celui du tir d'adresse passent avant.
+- **Barre de progression** : un segment par étape de l'intrusion la plus longue, soit 8 segments de
+  18 × 12 mm espacés de 22 mm, centrés en (243, 575), au-dessus du logo. Pour l'intrusion en cours,
+  les segments des étapes réussies sont allumés, celui de l'étape en cours clignote au rythme de sa
+  cible, ceux des étapes restantes luisent faiblement (20 %) et les segments en trop s'effacent,
+  sans lueur et presque transparents sur leur emplacement peint : la barre montre d'un coup d'œil combien d'étapes compte l'intrusion et combien il en
+  reste. Quand une intrusion est réussie, ses segments clignotent ensemble 4 fois (8 ticks allumés,
+  8 éteints), puis la barre suit l'intrusion suivante.

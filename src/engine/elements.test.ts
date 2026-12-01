@@ -88,3 +88,18 @@ describe('patches', () => {
     expect(run.state.ball.vx).toBeGreaterThan(0)
   })
 })
+
+describe('servers', () => {
+  it('counts a firm hit on the WEB server from below and bounces the ball', () => {
+    const run = runTicks(gameWith({ ball: { x: 238, y: 495 }, velocity: { x: 0, y: -900 } }), 6)
+    expect(eventsOf(run, 'serverHit')).toEqual([{ type: 'serverHit', id: 'WEB' }])
+    expect(run.state.ball.vy).toBeGreaterThan(0)
+  })
+
+  it('lets a ball dropped on top of the bank slide off its lower end', () => {
+    const run = runTicks(gameWith({ ball: { x: 230, y: 420 } }), 120)
+    const leaving = run.trace.find((ball) => ball.y > 480)
+    expect(leaving?.x).toBeGreaterThan(285)
+    expect(run.state.ball.y).toBeGreaterThan(520)
+  })
+})

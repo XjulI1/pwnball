@@ -90,6 +90,7 @@ defineExpose({ session })
       :placement="placement"
       :rank="panel.rank"
       :mission="panel.mission"
+      :mission-steps="panel.missionSteps"
       :sound-on="soundOn"
       :record="record"
       @pause="session.pause()"

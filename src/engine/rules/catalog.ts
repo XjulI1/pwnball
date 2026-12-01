@@ -1,29 +1,86 @@
-import type { BumperId, GameEvent, TopLaneId } from '../types'
+import type { BumperId, GameEvent, PatchId, PortId, RulesState, ServerId, TopLaneId } from '../types'
 import { secondsToTicks } from '../units'
 
-/** An intrusion: its name, how many matching events complete it and its base reward. */
-export type Intrusion = { name: string; goal: number; reward: number; advancedBy: (event: GameEvent) => boolean }
+/** What a step of an intrusion aims at: a firewall, a port, a patch, a server, a top lane, the tunnel (orbit) or the backdoor. */
+export type MissionTarget =
+  | { kind: 'bumper'; id: BumperId }
+  | { kind: 'port'; id: PortId }
+  | { kind: 'patch'; id: PatchId }
+  | { kind: 'server'; id: ServerId }
+  | { kind: 'lane'; id: TopLaneId }
+  | { kind: 'orbit' }
+  | { kind: 'backdoor' }
+
+/** An intrusion: its name, its base reward and the targets of its steps, in order. */
+export type Intrusion = { name: string; reward: number; steps: readonly MissionTarget[] }
 
 const TOP_LANES: readonly TopLaneId[] = ['P', 'W', 'N']
+const TUNNEL: MissionTarget = { kind: 'orbit' }
+const BACKDOOR: MissionTarget = { kind: 'backdoor' }
+
+function firewall(id: BumperId): MissionTarget {
+  return { kind: 'bumper', id }
+}
+
+function port(id: PortId): MissionTarget {
+  return { kind: 'port', id }
+}
+
+function patch(id: PatchId): MissionTarget {
+  return { kind: 'patch', id }
+}
+
+function server(id: ServerId): MissionTarget {
+  return { kind: 'server', id }
+}
+
+function lane(id: TopLaneId): MissionTarget {
+  return { kind: 'lane', id }
+}
 
 /** The five intrusions, in the order they are played (`docs/jeu.md`). */
 export const INTRUSIONS: readonly Intrusion[] = [
+  { name: 'Reconnaissance', reward: 25000, steps: [lane('W'), firewall('FW-3'), server('WEB'), port('80'), TUNNEL] },
+  { name: 'Scan de ports', reward: 50000, steps: [port('22'), server('DNS'), port('80'), lane('P'), port('443'), TUNNEL] },
+  { name: 'Force brute', reward: 75000, steps: [firewall('FW-1'), server('DB'), firewall('FW-2'), patch('A'), firewall('FW-3'), BACKDOOR] },
+  { name: 'Tunnel', reward: 100000, steps: [patch('A'), TUNNEL, lane('N'), server('WEB'), patch('B'), TUNNEL, port('22')] },
   {
-    name: 'Reconnaissance',
-    goal: 3,
-    reward: 25000,
-    advancedBy: (event) => event.type === 'laneEntered' && TOP_LANES.includes(event.lane as TopLaneId),
+    name: 'Backdoor',
+    reward: 150000,
+    steps: [port('443'), server('DB'), patch('B'), TUNNEL, lane('W'), server('DNS'), firewall('FW-2'), BACKDOOR],
   },
-  { name: 'Scan de ports', goal: 1, reward: 50000, advancedBy: (event) => event.type === 'portBankCompleted' },
-  {
-    name: 'Force brute',
-    goal: 20,
-    reward: 75000,
-    advancedBy: (event) => event.type === 'bumperHit' && (['FW-1', 'FW-2', 'FW-3'] as BumperId[]).includes(event.id),
-  },
-  { name: 'Tunnel', goal: 2, reward: 100000, advancedBy: (event) => event.type === 'orbitCompleted' },
-  { name: 'Backdoor', goal: 1, reward: 150000, advancedBy: (event) => event.type === 'saucerCaptured' },
 ]
+
+/** Steps of the longest intrusion. */
+export const MAX_STEPS = Math.max(...INTRUSIONS.map((intrusion) => intrusion.steps.length))
+
+/** Base points of a step completed before the last one of its intrusion. */
+export const STEP_REWARD = 5000
+
+/** The target of the step in progress, or `null` past the last intrusion. */
+export function missionTarget(rules: RulesState): MissionTarget | null {
+  return INTRUSIONS[rules.intrusion]?.steps[rules.progress] ?? null
+}
+
+/** True when an event reaches a target. */
+export function hitsTarget(event: GameEvent, target: MissionTarget): boolean {
+  switch (target.kind) {
+    case 'bumper':
+      return event.type === 'bumperHit' && event.id === target.id
+    case 'port':
+      return event.type === 'portDropped' && event.id === target.id
+    case 'patch':
+      return event.type === 'patchHit' && event.id === target.id
+    case 'server':
+      return event.type === 'serverHit' && event.id === target.id
+    case 'lane':
+      return event.type === 'laneEntered' && event.lane === target.id
+    case 'orbit':
+      return event.type === 'orbitCompleted'
+    case 'backdoor':
+      return event.type === 'saucerCaptured'
+  }
+}
 
 /** Index of the intrusion that lights the extra ball. */
 export const EXTRA_BALL_INTRUSION = 2

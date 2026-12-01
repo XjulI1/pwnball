@@ -18,6 +18,8 @@ export function messageFor(event: GameEvent): string | null {
       return 'Scan de ports terminé'
     case 'patchHit':
       return `Patch ${event.id} appliqué`
+    case 'serverHit':
+      return `Serveur ${event.id} piraté`
     case 'laneEntered':
       return event.lane === 'P' || event.lane === 'W' || event.lane === 'N' ? `Couloir ${event.lane}` : null
     case 'spinnerSpun':
@@ -32,6 +34,8 @@ export function messageFor(event: GameEvent): string | null {
       return `Bille ${event.ballNumber} prête`
     case 'gameOver':
       return 'Fin de la partie'
+    case 'missionStep':
+      return `Étape ${event.step} / ${event.steps}`
     case 'intrusionCompleted':
       return `Intrusion réussie : ${event.name}`
     case 'rankReached':

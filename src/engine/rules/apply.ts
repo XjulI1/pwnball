@@ -51,7 +51,7 @@ function reactTo(state: GameState, event: GameEvent): GameEvent[] {
     default:
       break
   }
-  advanceIntrusion(rules, event, produced)
+  advanceIntrusion(state, event, produced)
   return produced
 }
 

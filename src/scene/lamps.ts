@@ -1,4 +1,14 @@
-import { isBallHeld, type GameEvent, type GameState, type GateId, type PortId, type RulesState } from '../engine'
+import {
+  INTRUSIONS,
+  isBallHeld,
+  missionTarget,
+  type GameEvent,
+  type GameState,
+  type GateId,
+  type MissionTarget,
+  type PortId,
+  type RulesState,
+} from '../engine'
 import type { TimedEvent } from '../loop/frameDriver'
 import { DIMENSIONS } from './dimensions'
 import type { LampId } from './lampIds'
@@ -7,12 +17,15 @@ import type { LampId } from './lampIds'
 export type LampBoard = {
   flashes: Partial<Record<LampId, { at: number; duration: number }>>
   bankBlinkAt: number | null
+  missionBlink: { at: number; steps: number } | null
   spinner: { at: number; turns: number; from: number } | null
   gates: Partial<Record<GateId, number>>
   ports: Partial<Record<PortId, number>>
 }
 
 const BANK_BLINK = { period: 8, times: 4 }
+const TARGET_BLINK_TICKS = 15
+const STEP_LEFT_LEVEL = 0.2
 const PORT_TRAVEL_TICKS = 4
 const SPINNER_TICKS = 30
 const GATE_TICKS = 20
@@ -23,7 +36,7 @@ const PORT_IDS: readonly PortId[] = ['22', '80', '443']
 
 /** A board with every lamp off and every decoration at rest. */
 export function createLampBoard(): LampBoard {
-  return { flashes: {}, bankBlinkAt: null, spinner: null, gates: {}, ports: {} }
+  return { flashes: {}, bankBlinkAt: null, missionBlink: null, spinner: null, gates: {}, ports: {} }
 }
 
 function flashOf(event: GameEvent): [LampId, number] | null {
@@ -38,6 +51,8 @@ function flashOf(event: GameEvent): [LampId, number] | null {
       return [`port:${event.id}`, 20]
     case 'patchHit':
       return [`patch:${event.id}`, 20]
+    case 'serverHit':
+      return [`server:${event.id}`, 20]
     case 'orbitCompleted':
       return ['orbit', 45]
     case 'spinnerSpun':
@@ -56,6 +71,9 @@ export function recordEvents(board: LampBoard, events: readonly TimedEvent[]): L
     const flash = flashOf(event)
     if (flash) next = { ...next, flashes: { ...next.flashes, [flash[0]]: { at: tick, duration: flash[1] } } }
     if (event.type === 'portBankCompleted') next = { ...next, bankBlinkAt: tick }
+    if (event.type === 'intrusionCompleted') {
+      next = { ...next, missionBlink: { at: tick, steps: INTRUSIONS[event.intrusion]?.steps.length ?? 0 } }
+    }
     if (event.type === 'portDropped') next = { ...next, ports: { ...next.ports, [event.id]: tick } }
     if (event.type === 'portsReset') next = { ...next, ports: Object.fromEntries(PORT_IDS.map((id) => [id, tick])) }
     if (event.type === 'spinnerSpun') next = { ...next, spinner: { at: tick, turns: event.turns, from: spinnerAngle(next, tick) } }
@@ -65,11 +83,47 @@ export function recordEvents(board: LampBoard, events: readonly TimedEvent[]): L
   return next
 }
 
-function bankBlink(board: LampBoard, time: number): number | null {
-  if (board.bankBlinkAt === null) return null
-  const elapsed = time - board.bankBlinkAt
+function blinkSince(startedAt: number | null, time: number): number | null {
+  if (startedAt === null) return null
+  const elapsed = time - startedAt
   if (elapsed < 0 || elapsed >= BANK_BLINK.period * 2 * BANK_BLINK.times) return null
   return Math.floor(elapsed / BANK_BLINK.period) % 2 === 0 ? 1 : 0
+}
+
+/** Lamps that show a mission target: the element itself, or the arrow and the spinner of the tunnel. */
+export function targetLamps(target: MissionTarget | null): LampId[] {
+  switch (target?.kind) {
+    case 'bumper':
+      return [`bumper:${target.id}`]
+    case 'port':
+      return [`port:${target.id}`]
+    case 'patch':
+      return [`patch:${target.id}`]
+    case 'server':
+      return [`server:${target.id}`]
+    case 'lane':
+      return [`lane:${target.id}`]
+    case 'orbit':
+      return ['orbit', 'spinner']
+    case 'backdoor':
+      return ['backdoor']
+    default:
+      return []
+  }
+}
+
+function targetBlink(time: number): number {
+  return Math.floor(time / TARGET_BLINK_TICKS) % 2 === 0 ? 1 : 0
+}
+
+function progressLevel(board: LampBoard, lamp: LampId, time: number, rules: RulesState): number {
+  const segment = Number(lamp.slice('progress:'.length))
+  const blink = blinkSince(board.missionBlink?.at ?? null, time)
+  if (blink !== null) return segment <= (board.missionBlink?.steps ?? 0) ? blink : 0
+  const steps = INTRUSIONS[rules.intrusion]?.steps.length ?? 0
+  if (segment <= rules.progress) return 1
+  if (segment === rules.progress + 1 && segment <= steps) return targetBlink(time)
+  return segment <= steps ? STEP_LEFT_LEVEL : 0
 }
 
 function ruleLevel(lamp: LampId, rules: RulesState): number {
@@ -95,13 +149,15 @@ export function lampLevel(board: LampBoard, lamp: LampId, time: number, state: G
     return BACKDOOR_PULSE.low + (1 - BACKDOOR_PULSE.low) * wave
   }
   if (lamp.startsWith('port:')) {
-    const blink = bankBlink(board, time)
+    const blink = blinkSince(board.bankBlinkAt, time)
     if (blink !== null) return blink
   }
+  if (lamp.startsWith('progress:')) return progressLevel(board, lamp, time, state.rules)
   const flash = flashLevel(board, lamp, time)
   if (state.rules.skillLane !== null && lamp === `lane:${state.rules.skillLane}`) {
     return Math.max(flash, Math.floor(time / SKILL_BLINK_TICKS) % 2 === 0 ? 1 : 0)
   }
+  if (targetLamps(missionTarget(state.rules)).includes(lamp)) return Math.max(flash, targetBlink(time))
   return Math.max(flash, ruleLevel(lamp, state.rules))
 }
 

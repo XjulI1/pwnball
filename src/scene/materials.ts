@@ -24,21 +24,27 @@ export function lampColor(id: LampId): string {
   if (id.startsWith('lane:')) return id === 'lane:P' || id === 'lane:W' || id === 'lane:N' ? PALETTE.cyan : PALETTE.magenta
   if (id.startsWith('port:')) return PALETTE.amber
   if (id === 'backdoor') return PALETTE.red
+  if (id.startsWith('server:')) return PALETTE.violet
   if (id === 'extraBall') return PALETTE.amber
-  if (id === 'shield') return PALETTE.neon
+  if (id === 'shield' || id.startsWith('progress:')) return PALETTE.neon
   return PALETTE.cyan
 }
+
+const LAMP_BASE = 0.35
+const SEGMENT_BASE = 0.08
+const LAMP_OPACITY = 0.92
+const UNUSED_SEGMENT_OPACITY = 0.2
 
 function lampMaterial(id: LampId): MeshStandardMaterial {
   const color = new Color(lampColor(id))
   return new MeshStandardMaterial({
-    color: color.clone().multiplyScalar(0.35),
+    color: color.clone().multiplyScalar(id.startsWith('progress:') ? SEGMENT_BASE : LAMP_BASE),
     emissive: color,
     emissiveIntensity: 0,
     roughness: 0.35,
     metalness: 0,
     transparent: true,
-    opacity: 0.92,
+    opacity: LAMP_OPACITY,
   })
 }
 
@@ -70,5 +76,11 @@ const GLOW_AT_FULL = 3.4
 
 /** Lights a lamp material for a lamp level from 0 to 1. */
 export function setLampGlow(materials: SceneMaterials, id: LampId, level: number): void {
-  materials.lamps[id].emissiveIntensity = GLOW_AT_REST + GLOW_AT_FULL * level
+  const lamp = materials.lamps[id]
+  if (!id.startsWith('progress:')) {
+    lamp.emissiveIntensity = GLOW_AT_REST + GLOW_AT_FULL * level
+    return
+  }
+  lamp.emissiveIntensity = GLOW_AT_FULL * level
+  lamp.opacity = level > 0 ? LAMP_OPACITY : UNUSED_SEGMENT_OPACITY
 }

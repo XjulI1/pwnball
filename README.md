@@ -17,18 +17,23 @@ qui te fait monter de rang, de Script kiddie jusqu'à Root.
 - **Une table originale** aux cotes d'un vrai flipper : 520 × 1 060 mm inclinée à 6,5°, bille de
   27 mm. Géométrie, valeurs et règles sont décrites dans [`docs/jeu.md`](docs/jeu.md).
 - **Les éléments du genre** : deux batteurs, lanceur à ressort qu'on dose en le maintenant, trois
-  pare-feu, deux lance-pierres, un banc de trois ports (`:22`, `:80`, `:443`), deux patchs, trois
-  couloirs du haut (P, W, N), une orbite avec son spinner, une backdoor, des couloirs de retour et
-  de sortie.
+  pare-feu, deux lance-pierres, un banc de trois ports (`:22`, `:80`, `:443`), deux patchs, un banc
+  de trois serveurs (DB, WEB, DNS) au centre, trois couloirs du haut (P, W, N), une orbite avec son
+  spinner, une backdoor, des couloirs de retour et de sortie.
 - **Une vraie physique** : la bille roule sous la pente, rebondit selon le matériau touché, et les
   batteurs la frappent avec la vitesse de leur surface. On peut garder la bille en berceau sur un
   batteur levé puis la relâcher pour viser.
 
 ### Les règles
 
-- **Intrusions** : Reconnaissance (3 couloirs du haut), Scan de ports (le banc complet), Force brute
-  (20 pare-feu), Tunnel (2 orbites), Backdoor (une capture). Chacune rapporte une récompense et un
-  rang ; après la cinquième, un nouveau réseau commence, aux récompenses doublées.
+- **Intrusions en étapes** : chaque intrusion est une mission de 5 à 8 étapes où il faut atteindre
+  des cibles dans l'ordre (pare-feu, ports, patchs, serveurs, couloirs du haut, tunnel, backdoor),
+  par exemple pour Reconnaissance le couloir W, FW-3, le serveur WEB, le port :80 puis le tunnel.
+  La cible de l'étape en cours clignote sur la table et une barre de progression, au milieu du
+  plateau, montre un segment par étape : réussies, en cours, restantes. Chaque étape rapporte
+  5 000 points, chaque intrusion réussie une récompense et un rang ; après la cinquième
+  (Reconnaissance, Scan de ports, Force brute, Tunnel, Backdoor), un nouveau réseau commence, aux
+  récompenses doublées.
 - **Multiplicateur** : les trois couloirs du haut allumés font monter le multiplicateur de bonus,
   jusqu'à ×5. Chaque appui sur un batteur décale les couloirs allumés de son côté, pour viser celui
   qui manque.
@@ -67,9 +72,11 @@ apparaissent quand ils servent ; la pause et le son sont dans le bandeau du haut
 ### Panneau
 
 À droite de la table sur ordinateur et en paysage, en bandeau au-dessus en portrait : score, bille
-en cours, record à battre, rang, intrusion en cours et sa progression, consigne du moment
+en cours, record à battre, rang, intrusion en cours avec son étape et la cible à viser
+(« Scan de ports · 1 / 3 · Port :80 ») et sa barre de progression, consigne du moment
 (« Maintiens Espace pour lancer », « Bouclier actif », « TILT »…) et les derniers messages de la
-table avec leurs points (« Port 80 fermé +5 000 », « Intrusion réussie : Tunnel »…).
+table avec leurs points (« Port 80 fermé +5 000 », « Étape 1 / 3 +5 000 », « Intrusion réussie :
+Tunnel »…).
 
 ### Pause
 

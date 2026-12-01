@@ -1,5 +1,5 @@
-import { CircleGeometry, ExtrudeGeometry, Group, Mesh, RingGeometry, Shape, type BufferGeometry } from 'three'
-import { TABLE, type PortId, type Table, type Vec } from '../../engine'
+import { CircleGeometry, ExtrudeGeometry, Group, Mesh, PlaneGeometry, RingGeometry, Shape, type BufferGeometry, type MeshStandardMaterial } from 'three'
+import { TABLE, type Capsule, type PortId, type Table, type Vec } from '../../engine'
 import type { ArtInsert } from '../art/layout'
 import { tableToLocal } from '../coordinates'
 import { DIMENSIONS } from '../dimensions'
@@ -17,6 +17,7 @@ const INSERT_LIFT = 0.4
 const ARROW_LENGTH = 26
 const ARROW_WIDTH = 16
 const DOT_RADIUS = 7
+const SEGMENT = { width: 18, depth: 12 }
 
 /** The three ports, each a glowing block along its engine face. */
 export function buildPorts(materials: SceneMaterials, table: Table = TABLE): PortPart[] {
@@ -36,11 +37,22 @@ export function buildPorts(materials: SceneMaterials, table: Table = TABLE): Por
 export function buildPatches(materials: SceneMaterials, table: Table = TABLE): Mesh[] {
   return table.colliders.flatMap((collider) => {
     if (collider.kind !== 'patch') return []
-    const { a, b, radius } = collider.capsule
-    const mesh = new Mesh(boxAlong(a, b, radius * 2, 0, DIMENSIONS.targetHeight), materials.lamps[`patch:${collider.id}`])
-    mesh.castShadow = true
-    return [mesh]
+    return [standupBlock(collider.capsule, materials.lamps[`patch:${collider.id}`])]
   })
+}
+
+/** The three servers, glowing blocks along their engine faces. */
+export function buildServers(materials: SceneMaterials, table: Table = TABLE): Mesh[] {
+  return table.colliders.flatMap((collider) => {
+    if (collider.kind !== 'server') return []
+    return [standupBlock(collider.capsule, materials.lamps[`server:${collider.id}`])]
+  })
+}
+
+function standupBlock(capsule: Capsule, material: MeshStandardMaterial): Mesh {
+  const mesh = new Mesh(boxAlong(capsule.a, capsule.b, capsule.radius * 2, 0, DIMENSIONS.targetHeight), material)
+  mesh.castShadow = true
+  return mesh
 }
 
 function arrowGeometry(): BufferGeometry {
@@ -55,12 +67,22 @@ function arrowGeometry(): BufferGeometry {
   return geometry
 }
 
+function flatGeometry(insert: ArtInsert): BufferGeometry {
+  switch (insert.shape) {
+    case 'segment':
+      return new PlaneGeometry(mm(SEGMENT.width), mm(SEGMENT.depth))
+    case 'ring':
+      return new RingGeometry(mm(17), mm(22), 32)
+    case 'dot':
+      return new CircleGeometry(mm(DOT_RADIUS), 24)
+    default:
+      return new CircleGeometry(mm(DIMENSIONS.insertRadius), 24)
+  }
+}
+
 function insertGeometry(insert: ArtInsert): BufferGeometry {
   if (insert.shape === 'arrow') return arrowGeometry()
-  const flat =
-    insert.shape === 'ring'
-      ? new RingGeometry(mm(17), mm(22), 32)
-      : new CircleGeometry(mm(insert.shape === 'dot' ? DOT_RADIUS : DIMENSIONS.insertRadius), 24)
+  const flat = flatGeometry(insert)
   flat.rotateX(-Math.PI / 2)
   return flat
 }

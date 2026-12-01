@@ -9,6 +9,7 @@ export const PALETTE = {
   amber: '#ffb000',
   magenta: '#ff2bd6',
   red: '#ff4b3e',
+  violet: '#b46bff',
   rubber: '#f2f2ea',
   chrome: '#d9dde3',
   cabinet: '#0b0f0d',

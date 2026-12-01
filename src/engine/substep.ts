@@ -57,6 +57,10 @@ function resolveColliders(state: GameState, events: GameEvent[]): void {
         if (approach >= TARGET_THRESHOLD) events.push({ type: 'patchHit', id: collider.id })
         else reportImpact(collider, approach, events)
         break
+      case 'server':
+        if (approach >= TARGET_THRESHOLD) events.push({ type: 'serverHit', id: collider.id })
+        else reportImpact(collider, approach, events)
+        break
       case 'wall':
         reportImpact(collider, approach, events)
     }

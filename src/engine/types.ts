@@ -16,6 +16,9 @@ export type PortId = '22' | '80' | '443'
 /** The two patches (standup targets). */
 export type PatchId = 'A' | 'B'
 
+/** The three servers (standup targets in the middle of the table). */
+export type ServerId = 'DB' | 'WEB' | 'DNS'
+
 /** The three top lanes. */
 export type TopLaneId = 'P' | 'W' | 'N'
 
@@ -90,6 +93,7 @@ export type ScoreSource =
   | `port:${PortId}`
   | 'portBank'
   | `patch:${PatchId}`
+  | `server:${ServerId}`
   | 'spinner'
   | 'orbit'
   | 'backdoor'
@@ -98,6 +102,7 @@ export type ScoreSource =
   | 'leftOutlane'
   | 'rightOutlane'
   | 'skillShot'
+  | `step:${number}`
   | `intrusion:${number}`
   | 'bonus'
 
@@ -113,6 +118,7 @@ export type GameEvent =
   | { type: 'portBankCompleted' }
   | { type: 'portsReset' }
   | { type: 'patchHit'; id: PatchId }
+  | { type: 'serverHit'; id: ServerId }
   | { type: 'laneEntered'; lane: SensorId }
   | { type: 'spinnerSpun'; turns: number }
   | { type: 'orbitCompleted' }
@@ -127,6 +133,7 @@ export type GameEvent =
   | { type: 'laneLit'; lane: TopLaneId }
   | { type: 'multiplierRaised'; multiplier: number }
   | { type: 'bonusCounted'; bonus: number; multiplier: number; points: number }
+  | { type: 'missionStep'; intrusion: number; step: number; steps: number; reward: number }
   | { type: 'intrusionCompleted'; intrusion: number; name: string; reward: number }
   | { type: 'rankReached'; rank: number; name: string }
   | { type: 'networkStarted'; network: number }

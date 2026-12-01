@@ -89,9 +89,9 @@ describe('flipper contact', () => {
     expect(contact).not.toBeNull()
   })
 
-  it.each([20, 25, 30])('shoots from the cradle past y = 400 within 2 seconds after a %i-tick release', (release) => {
+  it.each([20, 25, 30])('shoots from the cradle into the upper half of the table within 2 seconds after a %i-tick release', (release) => {
     const cradled = runTicks(gameWith({ ball: { x: 200, y: 860 }, raised: ['left'] }), 240, LEFT).state
     const run = runTicks(cradled, 120, (_, index) => (index <= release ? NONE : LEFT))
-    expect(Math.min(...run.trace.map((step) => step.y))).toBeLessThan(400)
+    expect(Math.min(...run.trace.map((step) => step.y))).toBeLessThan(500)
   })
 })

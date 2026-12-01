@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { createGame, type GameEvent, type GameState } from '../engine'
+import { createGame, MAX_STEPS, type GameEvent, type GameState } from '../engine'
 import type { TimedEvent } from '../loop/frameDriver'
-import { LAMP_IDS } from './lampIds'
-import { createLampBoard, gateOpening, lampLevel, portHeight, recordEvents, spinnerAngle } from './lamps'
+import { LAMP_IDS, PROGRESS_LAMPS } from './lampIds'
+import { createLampBoard, gateOpening, lampLevel, portHeight, recordEvents, spinnerAngle, targetLamps } from './lamps'
 
 const NEW_GAME = createGame(1)
-const IDLE: GameState = { ...NEW_GAME, rules: { ...NEW_GAME.rules, skillLane: null, rollbackLit: false } }
+const IDLE: GameState = { ...NEW_GAME, rules: { ...NEW_GAME.rules, skillLane: null, rollbackLit: false, progress: 1 } }
 
 function at(tick: number, ...events: GameEvent[]): TimedEvent[] {
   return events.map((event) => ({ tick, event }))
@@ -16,12 +16,19 @@ function holding(): GameState {
 }
 
 describe('lamps', () => {
-  it('starts with only the rollback and the skill shot lane lit', () => {
+  it('starts with only the rollback, the skill shot lane, the first target and the steps of the first intrusion lit', () => {
     const board = createLampBoard()
     const game = { ...NEW_GAME, rules: { ...NEW_GAME.rules, skillLane: 'W' as const } }
-    for (const lamp of LAMP_IDS) {
-      expect(lampLevel(board, lamp, 0, game), lamp).toBe(lamp === 'lane:rollback' || lamp === 'lane:W' ? 1 : 0)
+    const expected: Partial<Record<string, number>> = {
+      'lane:rollback': 1,
+      'lane:W': 1,
+      'progress:1': 1,
+      'progress:2': 0.2,
+      'progress:3': 0.2,
+      'progress:4': 0.2,
+      'progress:5': 0.2,
     }
+    for (const lamp of LAMP_IDS) expect(lampLevel(board, lamp, 0, game), lamp).toBe(expected[lamp] ?? 0)
   })
 
   it('shows the state of the rules', () => {
@@ -139,5 +146,86 @@ describe('animations', () => {
     expect((gateOpening(board, 'shooterLane', 60) * 180) / Math.PI).toBeCloseTo(70, 9)
     expect(gateOpening(board, 'shooterLane', 70)).toBeCloseTo(0, 9)
     expect(gateOpening(board, 'orbit', 60)).toBe(0)
+  })
+})
+
+describe('mission lamps', () => {
+  function onStep(intrusion: number, progress: number): GameState {
+    return { ...IDLE, rules: { ...IDLE.rules, intrusion, progress } }
+  }
+
+  it('names the lamps of each kind of target', () => {
+    expect(targetLamps({ kind: 'bumper', id: 'FW-2' })).toEqual(['bumper:FW-2'])
+    expect(targetLamps({ kind: 'port', id: '443' })).toEqual(['port:443'])
+    expect(targetLamps({ kind: 'patch', id: 'A' })).toEqual(['patch:A'])
+    expect(targetLamps({ kind: 'server', id: 'DNS' })).toEqual(['server:DNS'])
+    expect(targetLamps({ kind: 'lane', id: 'N' })).toEqual(['lane:N'])
+    expect(targetLamps({ kind: 'orbit' })).toEqual(['orbit', 'spinner'])
+    expect(targetLamps({ kind: 'backdoor' })).toEqual(['backdoor'])
+    expect(targetLamps(null)).toEqual([])
+  })
+
+  it('blinks the targeted port 15 ticks on, 15 ticks off, the other ports staying off', () => {
+    const game = onStep(0, 3)
+    const board = createLampBoard()
+    for (let time = 0; time < 15; time += 1) expect(lampLevel(board, 'port:80', time, game)).toBe(1)
+    for (let time = 15; time < 30; time += 1) expect(lampLevel(board, 'port:80', time, game)).toBe(0)
+    expect(lampLevel(board, 'port:22', 3, game)).toBe(0)
+    expect(lampLevel(board, 'port:443', 3, game)).toBe(0)
+  })
+
+  it('blinks the targeted server and the targeted top lane', () => {
+    const board = createLampBoard()
+    expect([lampLevel(board, 'server:WEB', 3, onStep(0, 2)), lampLevel(board, 'server:WEB', 20, onStep(0, 2))]).toEqual([1, 0])
+    expect(lampLevel(board, 'server:DB', 3, onStep(0, 2))).toBe(0)
+    expect([lampLevel(board, 'lane:N', 3, onStep(3, 2)), lampLevel(board, 'lane:N', 20, onStep(3, 2))]).toEqual([1, 0])
+  })
+
+  it('blinks the orbit arrow and the spinner together for the tunnel', () => {
+    const game = onStep(0, 4)
+    const board = createLampBoard()
+    expect([lampLevel(board, 'orbit', 3, game), lampLevel(board, 'spinner', 3, game)]).toEqual([1, 1])
+    expect([lampLevel(board, 'orbit', 20, game), lampLevel(board, 'spinner', 20, game)]).toEqual([0, 0])
+  })
+
+  it('keeps an event flash over the blink of the target', () => {
+    const board = recordEvents(createLampBoard(), at(15, { type: 'patchHit', id: 'A' }))
+    expect(lampLevel(board, 'patch:A', 15, onStep(3, 0))).toBe(1)
+  })
+
+  it('lets the busy backdoor and the complete bank take precedence', () => {
+    const backdoor = { ...holding(), rules: { ...holding().rules, intrusion: 4, progress: 7 } }
+    expect(lampLevel(createLampBoard(), 'backdoor', 15, backdoor)).toBeGreaterThanOrEqual(0.4)
+    const board = recordEvents(createLampBoard(), at(0, { type: 'portBankCompleted' }))
+    expect(lampLevel(board, 'port:80', 8, onStep(0, 3))).toBe(0)
+  })
+
+  it('has one segment per step of the longest intrusion', () => {
+    expect(PROGRESS_LAMPS).toHaveLength(MAX_STEPS)
+    expect(MAX_STEPS).toBe(8)
+  })
+
+  it('lights the steps done, blinks the step in progress, glows faintly over the steps left and leaves the others off', () => {
+    const game = onStep(3, 2)
+    const board = createLampBoard()
+    const on = PROGRESS_LAMPS.map((lamp) => lampLevel(board, lamp, 3, game))
+    const off = PROGRESS_LAMPS.map((lamp) => lampLevel(board, lamp, 20, game))
+    expect(on).toEqual([1, 1, 1, 0.2, 0.2, 0.2, 0.2, 0])
+    expect(off).toEqual([1, 1, 0, 0.2, 0.2, 0.2, 0.2, 0])
+  })
+
+  it('uses every segment for the eight steps of Backdoor', () => {
+    const levels = PROGRESS_LAMPS.map((lamp) => lampLevel(createLampBoard(), lamp, 3, onStep(4, 7)))
+    expect(levels).toEqual([1, 1, 1, 1, 1, 1, 1, 1])
+  })
+
+  it('blinks the segments of a completed intrusion, then follows the next one', () => {
+    const board = recordEvents(createLampBoard(), at(400, { type: 'intrusionCompleted', intrusion: 0, name: 'Reconnaissance', reward: 25000 }))
+    const next = onStep(1, 0)
+    const levels = (time: number) => PROGRESS_LAMPS.map((lamp) => lampLevel(board, lamp, time, next))
+    expect(levels(400)).toEqual([1, 1, 1, 1, 1, 0, 0, 0])
+    expect(levels(408)).toEqual([0, 0, 0, 0, 0, 0, 0, 0])
+    expect(levels(416)).toEqual([1, 1, 1, 1, 1, 0, 0, 0])
+    expect(levels(480)).toEqual([1, 0.2, 0.2, 0.2, 0.2, 0.2, 0, 0])
   })
 })

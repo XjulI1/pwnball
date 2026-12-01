@@ -1,4 +1,4 @@
-import type { BumperId, FlipperSide, PatchId, PortId, SensorId } from '../engine'
+import type { BumperId, FlipperSide, PatchId, PortId, SensorId, ServerId } from '../engine'
 
 /** Every lamp of the table. */
 export type LampId =
@@ -7,6 +7,7 @@ export type LampId =
   | `lane:${SensorId}`
   | `port:${PortId}`
   | `patch:${PatchId}`
+  | `server:${ServerId}`
   | 'backdoor'
   | 'orbit'
   | 'spinner'
@@ -14,6 +15,16 @@ export type LampId =
   | `multiplier:${2 | 3 | 4 | 5}`
   | 'extraBall'
   | 'shield'
+  | `progress:${ProgressSegment}`
+
+/** Segments of the progress bar, one per step of the longest intrusion, from left to right. */
+export const PROGRESS_SEGMENTS = [1, 2, 3, 4, 5, 6, 7, 8] as const
+
+/** One segment of the progress bar. */
+export type ProgressSegment = (typeof PROGRESS_SEGMENTS)[number]
+
+/** The lamps of the progress bar, from left to right. */
+export const PROGRESS_LAMPS: readonly LampId[] = PROGRESS_SEGMENTS.map((segment) => `progress:${segment}` as const)
 
 /** All lamp identifiers, in a stable order. */
 export const LAMP_IDS: readonly LampId[] = [
@@ -35,6 +46,9 @@ export const LAMP_IDS: readonly LampId[] = [
   'port:443',
   'patch:A',
   'patch:B',
+  'server:DB',
+  'server:WEB',
+  'server:DNS',
   'backdoor',
   'orbit',
   'spinner',
@@ -45,4 +59,5 @@ export const LAMP_IDS: readonly LampId[] = [
   'multiplier:5',
   'extraBall',
   'shield',
+  ...PROGRESS_LAMPS,
 ]

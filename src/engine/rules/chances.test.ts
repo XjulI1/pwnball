@@ -123,8 +123,8 @@ describe('rollback', () => {
 
 describe('extra ball', () => {
   it('is lit by Force brute', () => {
-    const state = rulesGame({ intrusion: 2, progress: 19, rank: 2 })
-    expect(only(react(state, [{ type: 'bumperHit', id: 'FW-3' }]), 'extraBallLit')).toHaveLength(1)
+    const state = rulesGame({ intrusion: 2, progress: 5, rank: 2 })
+    expect(only(react(state, [{ type: 'saucerCaptured' }]), 'extraBallLit')).toHaveLength(1)
     expect(state.rules.extraBallLit).toBe(true)
   })
 

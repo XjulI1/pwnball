@@ -5,7 +5,7 @@ import { createTableFeed, type TableFeed } from '../scene/feed'
 import { createControls, type Controls, type InputMode } from './controls'
 import { hintFor } from './hint'
 import { appendMessages, createMessageFeed, type PanelMessage } from './messages'
-import { missionOf, rankOf } from './mission'
+import { missionOf, missionStepsOf, rankOf, type MissionSteps } from './mission'
 import { createSeed } from './seed'
 
 /** Playing, paused, counting down before resuming, or finished. */
@@ -21,6 +21,7 @@ export type PanelData = {
   ballRolling: boolean
   rank: string
   mission: string
+  missionSteps: MissionSteps
 }
 
 /** Runs `callback` after `delayMs` milliseconds; returns a function that cancels it. */
@@ -65,7 +66,9 @@ function samePanel(a: PanelData, b: PanelData): boolean {
     a.ballReady === b.ballReady &&
     a.ballRolling === b.ballRolling &&
     a.rank === b.rank &&
-    a.mission === b.mission
+    a.mission === b.mission &&
+    a.missionSteps.done === b.missionSteps.done &&
+    a.missionSteps.total === b.missionSteps.total
   )
 }
 
@@ -90,6 +93,7 @@ export function createGameSession(options: GameSessionOptions = {}): GameSession
     ballRolling: state.phase === 'playing' && !isBallReadyToLaunch(state) && !state.rules.tilted,
     rank: rankOf(state.rules),
     mission: missionOf(state.rules),
+    missionSteps: missionStepsOf(state.rules),
   })
 
   const initial = options.initial ?? createGame(seed)

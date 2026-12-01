@@ -1,4 +1,4 @@
-import type { BumperId, PatchId, PortId, SensorId, Vec } from '../types'
+import type { BumperId, PatchId, PortId, SensorId, ServerId, Vec } from '../types'
 
 export const TABLE_WIDTH = 520
 export const TABLE_LENGTH = 1060
@@ -24,7 +24,7 @@ export const SHOOTER_LANE = {
 } as const
 
 export const ORBIT = {
-  guideStraight: [{ x: 46, y: 560 }, { x: 46, y: 260 }],
+  guideStraight: [{ x: 46, y: 460 }, { x: 46, y: 260 }],
   guideArc: { radius: 214, fromDeg: 180, toDeg: 235, segments: 8 },
   guideRadius: 4,
   gateOuterRadius: 258,
@@ -65,6 +65,13 @@ export const PATCHES: readonly { id: PatchId; a: Vec; b: Vec }[] = [
   { id: 'B', a: { x: 6, y: 640 }, b: { x: 6, y: 670 } },
 ]
 export const PATCH_RADIUS = 3
+
+export const SERVERS: readonly { id: ServerId; a: Vec; b: Vec }[] = [
+  { id: 'DB', a: { x: 205, y: 440 }, b: { x: 227, y: 450 } },
+  { id: 'WEB', a: { x: 234, y: 454 }, b: { x: 256, y: 464 } },
+  { id: 'DNS', a: { x: 263, y: 467 }, b: { x: 285, y: 477 } },
+]
+export const SERVER_RADIUS = 3
 
 export const LOWER_GUIDES = {
   left: [{ x: 44, y: 700 }, { x: 44, y: 840 }, { x: 138, y: 948 }],

@@ -20,7 +20,8 @@ const panel: PanelData = {
   ballReady: true,
   ballRolling: false,
   rank: 'Script kiddie',
-  mission: 'Reconnaissance · 0 / 3',
+  mission: 'Reconnaissance · 0 / 5 · Couloir W',
+  missionSteps: { done: 0, total: 5 },
 }
 
 describe('SidePanel', () => {
@@ -45,6 +46,20 @@ describe('SidePanel', () => {
     expect(filled.get('[data-test="mission"]').text()).toBe('Tunnel : 1 / 2')
     expect(filled.get('[data-test="record"]').text()).toContain('500 000')
     expect(filled.find('[data-test="sound"]').exists()).toBe(true)
+  })
+
+  it('shows one segment per step of the intrusion under the mission: done, in progress, then left', () => {
+    const wrapper = mount(SidePanel, {
+      props: { panel, placement: 'side', mission: 'Tunnel · 2 / 7 · Couloir N', missionSteps: { done: 2, total: 7 } },
+    })
+    const bar = wrapper.get('[data-test="mission-progress"]')
+    expect(bar.attributes('role')).toBe('progressbar')
+    expect([bar.attributes('aria-valuenow'), bar.attributes('aria-valuemax')]).toEqual(['2', '7'])
+    expect(bar.attributes('aria-valuetext')).toBe('2 étapes sur 7')
+    const states = bar.findAll('[data-test="mission-step"]').map((step) => step.attributes('data-state'))
+    expect(states).toEqual(['done', 'done', 'current', 'left', 'left', 'left', 'left'])
+    const none = mount(SidePanel, { props: { panel, placement: 'side' } })
+    expect(none.find('[data-test="mission-progress"]').exists()).toBe(false)
   })
 
   it('keeps the record in the band above the table', () => {

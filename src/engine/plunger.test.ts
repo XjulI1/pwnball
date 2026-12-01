@@ -44,7 +44,7 @@ describe('launch', () => {
 
 describe('leaving the shooter lane', () => {
   it('sends a full plunge round the arch onto the table for good', () => {
-    const run = launchAfter(60, 61 + 180)
+    const run = launchAfter(60, 61 + 120)
     expect(eventsOf(run, 'shooterLaneExited')).toHaveLength(1)
     const exitTick = run.log.find((entry) => entry.event.type === 'shooterLaneExited')?.tick ?? 0
     expect(Math.min(...run.trace.map((ball) => ball.y))).toBeLessThan(60)

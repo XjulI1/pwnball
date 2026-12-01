@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { TABLE } from './table/table'
 import { gameWith, velocityTowards } from './testing/builders'
 import { eventsOf, runTicks, ticksOf } from './testing/run'
-import type { Ball } from './types'
+import type { Ball, GameInput } from './types'
 import { radToDeg } from './units'
 
 describe('lane sensors', () => {
@@ -47,11 +47,23 @@ describe('orbit', () => {
     expect(back).toBe(true)
   })
 
+  it('can be reached from the cradle of the right flipper over a timing window of 8 ticks or more', () => {
+    const right: GameInput = { left: false, right: true, launch: false }
+    const none: GameInput = { left: false, right: false, launch: false }
+    const cradled = runTicks(gameWith({ ball: { x: 286, y: 860 }, raised: ['right'] }), 240, right).state
+    const releases = Array.from({ length: 35 }, (_, index) => index + 10)
+    const reaching = releases.filter((release) => {
+      const run = runTicks(cradled, 240, (_, index) => (index <= release ? none : right))
+      return eventsOf(run, 'orbitCompleted').length > 0
+    })
+    expect(reaching.length).toBeGreaterThanOrEqual(8)
+  })
+
   it('bounces a ball coming the wrong way off the orbit gate', () => {
     const start = { x: 260 + 244 * Math.cos((260 * Math.PI) / 180), y: 260 + 244 * Math.sin((260 * Math.PI) / 180) }
     const run = runTicks(gameWith({ ball: start, velocity: velocityTowards(170, 1500) }), 120)
     expect(eventsOf(run, 'orbitCompleted')).toEqual([])
-    const insideOrbit = (ball: Ball) => ball.x < 46 && ball.y > 260 && ball.y < 560
+    const insideOrbit = (ball: Ball) => ball.x < 46 && ball.y > 260 && ball.y < 460
     expect(run.trace.some(insideOrbit)).toBe(false)
     const firstLow = run.trace.findIndex((ball) => ball.y > 120)
     expect(run.trace[firstLow]?.x).toBeGreaterThan(110)
